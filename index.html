@@ -1340,6 +1340,205 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 #digReset[hidden] {
   display: none;
 }
+  /* DIG MODE - ALBUM DETAILS */
+
+#digAlbumDetails[hidden] {
+  display: none !important;
+}
+
+#digView.album-open .dig-heading,
+#digView.album-open .dig-scan-card,
+#digView.album-open .dig-divider,
+#digView.album-open #digSearchForm,
+#digView.album-open #digReset,
+#digView.album-open #digStatus,
+#digView.album-open #digResults,
+#digView.album-open #digBack {
+  display: none !important;
+}
+
+#digAlbumDetails {
+  width: 100%;
+  min-width: 0;
+}
+
+#digAlbumBack {
+  background: transparent;
+  border: none;
+  color: #c8a45d;
+  font-size: 13px;
+  padding: 8px 0 18px;
+  cursor: pointer;
+}
+
+.dig-detail-art {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #171717;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.dig-detail-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dig-detail-title {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #FAF7F0;
+  margin: 18px 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.dig-detail-artist {
+  color: #c8a45d;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.dig-detail-meta {
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#digAlbumLinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.dig-detail-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #171717;
+  border: 1px solid #555;
+  border-radius: 8px;
+  color: #FAF7F0;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 12px 8px;
+}
+
+#digAlbumTrackStatus {
+  color: #aaa;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 20px;
+}
+
+#digAlbumTracks {
+  margin-top: 16px;
+}
+  /* DIG MODE - TRACK LISTING */
+
+.dig-track-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #444;
+  padding: 18px 0 12px;
+  margin-top: 8px;
+}
+
+.dig-track-heading h3 {
+  color: #FAF7F0;
+  font-size: 18px;
+  margin: 0;
+}
+
+.dig-disc-label {
+  color: #aaa;
+  font-size: 12px;
+}
+
+.dig-track-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #292929;
+}
+
+.dig-track-number {
+  width: 20px;
+  flex-shrink: 0;
+  color: #999;
+  font-size: 12px;
+  text-align: center;
+}
+
+.dig-track-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid #666;
+  border-radius: 50%;
+  background: transparent;
+  color: #FAF7F0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.dig-track-play svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dig-track-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dig-track-title {
+  color: #FAF7F0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dig-track-duration {
+  color: #999;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.dig-track-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #c8a45d;
+  padding: 5px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.dig-track-save svg {
+  width: 20px;
+  height: 20px;
+}
+
+.dig-track-play:disabled,
+.dig-track-save:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 </style>
 </head>
 <body>
@@ -1579,6 +1778,19 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 <div id="digStatus" aria-live="polite"></div>
 
   <div id="digResults"></div>
+  <section id="digAlbumDetails" hidden>
+  <button id="digAlbumBack" type="button">
+    ← Back to Results
+  </button>
+
+  <div id="digAlbumHeader"></div>
+
+  <div id="digAlbumLinks"></div>
+
+  <div id="digAlbumTrackStatus" aria-live="polite"></div>
+
+  <div id="digAlbumTracks"></div>
+</section>
 
   <div class="dig-tagline">
     Your digital crate digging companion.
@@ -2462,6 +2674,8 @@ $("digBack").addEventListener("click", () => {
   setDigMode(false);
 });
 let digAlbums = [];
+  let selectedDigAlbum = null;
+let digResultsScrollPosition = 0;
 let digSearchRequest = 0;
 
 async function searchDigAlbums(query) {
@@ -2590,6 +2804,278 @@ $("digReset").addEventListener("click", () => {
     top: 0,
     behavior: "smooth"
   });
+});
+  let digAlbumRequest = 0;
+
+async function fetchDigAlbumTracks(albumId) {
+  const { data, error } =
+    await supabaseClient.functions.invoke("dig-album", {
+      body: {
+        albumId: String(albumId)
+      }
+    });
+
+  if (error) {
+    console.error("Supabase album lookup:", error);
+    throw error;
+  }
+
+  if (!data || !Array.isArray(data.tracks)) {
+    throw new Error("Invalid album track response");
+  }
+
+  return data.tracks;
+}
+  function formatDigDuration(milliseconds) {
+  if (!milliseconds || milliseconds < 0) return "";
+
+  const seconds = Math.floor(milliseconds / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+
+  return `${minutes}:${String(remainder).padStart(2, "0")}`;
+}
+
+function renderDigAlbumTracks(tracks) {
+  if (!tracks.length) {
+    $("digAlbumTracks").innerHTML = "";
+    $("digAlbumTrackStatus").textContent =
+      "No tracks available for this album.";
+    return;
+  }
+
+  const discs = new Map();
+
+  tracks.forEach(track => {
+    const disc = track.discNumber || 1;
+
+    if (!discs.has(disc)) {
+      discs.set(disc, []);
+    }
+
+    discs.get(disc).push(track);
+  });
+
+  $("digAlbumTrackStatus").textContent = "";
+
+  $("digAlbumTracks").innerHTML =
+    [...discs.entries()].map(([disc, songs]) => `
+      <div class="dig-track-heading">
+        <h3>Track Listing</h3>
+
+        ${discs.size > 1 ? `
+          <span class="dig-disc-label">
+            Disc ${escapeHTML(disc)}
+          </span>
+        ` : ""}
+      </div>
+
+      ${songs.map((track, index) => `
+        <div class="dig-track-row">
+
+          <div class="dig-track-number">
+            ${escapeHTML(track.trackNumber || index + 1)}
+          </div>
+
+          <button type="button"
+                  class="dig-track-play"
+                  aria-label="Sample track"
+                  disabled>
+            <svg viewBox="0 0 24 24"
+                 fill="currentColor"
+                 aria-hidden="true">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </button>
+
+          <div class="dig-track-info">
+            <div class="dig-track-title">
+              ${escapeHTML(track.trackName || "Unknown track")}
+            </div>
+
+            <div class="dig-track-duration">
+              ${escapeHTML(formatDigDuration(track.trackTimeMillis))}
+            </div>
+          </div>
+
+          <button type="button"
+                  class="dig-track-save"
+                  aria-label="Save track"
+                  disabled>
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 aria-hidden="true">
+              <path d="M6 3h12v18l-6-4-6 4z"
+                    stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+        </div>
+      `).join("")}
+    `).join("");
+}
+  async function openDigAlbum(id) {
+  const album = digAlbums.find(
+    item => String(item.collectionId) === String(id)
+  );
+
+  if (!album) return;
+
+  selectedDigAlbum = album;
+  digResultsScrollPosition = window.scrollY;
+    const requestId = ++digAlbumRequest;
+
+  const title = album.collectionName || "Unknown album";
+  const artist = album.artistName || "Unknown artist";
+  const year = (album.releaseDate || "").slice(0, 4);
+  const genre = album.primaryGenreName || "";
+
+  const trackCount = album.trackCount
+    ? `${album.trackCount} tracks`
+    : "";
+
+  const artwork = safeURL(
+    (album.artworkUrl100 || "")
+      .replace("100x100bb", "600x600bb")
+  );
+
+  const metadata = [year, genre, trackCount]
+    .filter(Boolean)
+    .join(" · ");
+
+  $("digAlbumHeader").innerHTML = `
+    <div class="dig-detail-art">
+      ${artwork ? `
+        <img src="${escapeHTML(artwork)}"
+             alt="${escapeHTML(title)}">
+      ` : ""}
+    </div>
+
+    <h2 class="dig-detail-title">
+      ${escapeHTML(title)}
+    </h2>
+
+    <div class="dig-detail-artist">
+      ${escapeHTML(artist)}
+    </div>
+
+    <div class="dig-detail-meta">
+      ${escapeHTML(metadata)}
+    </div>
+  `;
+
+ const appleUrl = safeURL(album.collectionViewUrl);
+
+const spotifyUrl =
+  "https://open.spotify.com/search/" +
+  encodeURIComponent(`${artist} ${title}`);
+
+$("digAlbumLinks").innerHTML = `
+  ${appleUrl ? `
+    <a class="dig-detail-link"
+       href="${escapeHTML(appleUrl)}"
+       target="_blank"
+       rel="noopener noreferrer">
+
+      <svg width="17" height="17"
+           viewBox="0 0 24 24"
+           fill="currentColor"
+           aria-hidden="true">
+        <path d="M9 3v12.5a4 4 0 1 0 2 3.5V8l9-2v7.5a4 4 0 1 0 2 3.5V0z"/>
+      </svg>
+
+      Apple Music
+    </a>
+  ` : ""}
+
+  <a class="dig-detail-link"
+     href="${escapeHTML(spotifyUrl)}"
+     target="_blank"
+     rel="noopener noreferrer">
+
+    <svg width="17" height="17"
+         viewBox="0 0 24 24"
+         aria-hidden="true">
+      <circle cx="12" cy="12" r="11"
+              fill="#1ED760"/>
+      <path d="M5 9Q12 6 19 10
+               M6 13Q12 10 18 14
+               M7 16Q12 14 16 17"
+            fill="none"
+            stroke="#171717"
+            stroke-width="1.7"
+            stroke-linecap="round"/>
+    </svg>
+
+    Spotify
+  </a>
+`;
+  $("digAlbumTracks").innerHTML = "";
+  $("digAlbumTrackStatus").textContent = "";
+
+  $("digView").classList.add("album-open");
+  $("digAlbumDetails").hidden = false;
+
+  window.scrollTo({
+    top: 0,
+    behavior: "instant"
+  });
+    $("digAlbumTrackStatus").textContent =
+  "Loading album tracks...";
+
+try {
+  const tracks = await fetchDigAlbumTracks(id);
+
+  if (requestId !== digAlbumRequest) return;
+
+  renderDigAlbumTracks(tracks);
+
+} catch (error) {
+  if (requestId !== digAlbumRequest) return;
+
+  $("digAlbumTrackStatus").textContent =
+    "Unable to load tracks. Please try again.";
+
+  console.error("Dig album tracks:", error);
+}
+}
+
+$("digResults").addEventListener("click", e => {
+  const card = e.target.closest("[data-dig-album]");
+
+  if (!card) return;
+
+  openDigAlbum(card.dataset.digAlbum);
+});
+  function closeDigAlbum() {
+    digAlbumRequest++;
+  const previousScroll = digResultsScrollPosition;
+
+  selectedDigAlbum = null;
+
+  $("digAlbumDetails").hidden = true;
+  $("digView").classList.remove("album-open");
+
+  $("digAlbumHeader").innerHTML = "";
+  $("digAlbumLinks").innerHTML = "";
+  $("digAlbumTracks").innerHTML = "";
+  $("digAlbumTrackStatus").textContent = "";
+
+  requestAnimationFrame(() => {
+    if (!$("digView").hidden &&
+        !$("digView").classList.contains("album-open")) {
+      window.scrollTo({
+        top: previousScroll,
+        behavior: "instant"
+      });
+    }
+  });
+}
+
+$("digAlbumBack").addEventListener("click", () => {
+  closeDigAlbum();
 });
   function renderDigAlbums() {
   $("digResults").innerHTML = digAlbums.map(album => {
