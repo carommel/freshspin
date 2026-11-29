@@ -908,21 +908,32 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   min-width: 0;
   gap: 6px;
 }
+.mini-track-group::after {
+  content: "";
+  width: 1px;
+  height: 24px;
+  background: #444;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
 
 .mini-track-info {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-width: 0;
+  overflow: hidden;
 }
 
 #miniSave {
   color: #f5f1e8;
   padding: 4px;
   flex-shrink: 0;
+  width: 32px;
+  box-sizing: border-box;
 }
 
 #miniSave svg {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 
 #miniSave[aria-pressed="true"] {
