@@ -1226,6 +1226,113 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 #digIcon.dig-active {
   color: #9b762f;
 }
+/* =========================
+   DIG MODE - ALBUM RESULTS
+   ========================= */
+
+#digResults {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.dig-album-card {
+  display: flex;
+  flex-direction: column;
+  background: #171717;
+  border: 1px solid #c8a45d;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  color: #FAF7F0;
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+}
+
+.dig-album-card:active {
+  opacity: 0.8;
+}
+
+.dig-album-art {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #252525;
+  overflow: hidden;
+}
+
+.dig-album-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dig-album-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 5px;
+  padding: 12px;
+}
+
+.dig-album-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dig-album-artist {
+  font-size: 12px;
+  color: #bbb;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dig-album-year {
+  font-size: 11px;
+  color: #999;
+}
+
+.dig-album-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #c8a45d;
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+#digView.has-results .dig-scan-card,
+#digView.has-results .dig-divider {
+  display: none;
+}
+
+#digView.has-results .dig-heading {
+  margin: 12px 0 20px;
+}
+
+#digStatus {
+  line-height: 1.5;
+}
+
+#digReset {
+  background: transparent;
+  border: none;
+  color: #c8a45d;
+  font-size: 12px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+#digReset[hidden] {
+  display: none;
+}
 </style>
 </head>
 <body>
@@ -1452,13 +1559,17 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
       >
     </div>
 
-    <button id="digSearchButton" type="submit" disabled>
+    <button id="digSearchButton" type="submit">
       Search Music
     </button>
 
   </form>
 
-  <div id="digStatus" aria-live="polite"></div>
+  <button id="digReset" type="button" hidden>
+  ← Back to Dig &amp; Scan
+</button>
+
+<div id="digStatus" aria-live="polite"></div>
 
   <div id="digResults"></div>
 
@@ -2343,7 +2454,170 @@ $("digIcon").addEventListener("click", () => {
 $("digBack").addEventListener("click", () => {
   setDigMode(false);
 });
+let digAlbums = [];
+let digSearchRequest = 0;
 
+async function searchDigAlbums(query) {
+  const params = new URLSearchParams({
+    term: query,
+    country: "CA",
+    media: "music",
+    entity: "album",
+    limit: "25"
+  });
+
+  const response = await fetch(
+    "https://itunes.apple.com/search?" + params.toString()
+  );
+
+  if (!response.ok) {
+    throw new Error("Album search failed");
+  }
+
+  const data = await response.json();
+  const unique = new Map();
+
+  (data.results || []).forEach(album => {
+    if (album.collectionId && album.collectionName) {
+      unique.set(String(album.collectionId), album);
+    }
+  });
+
+  return [...unique.values()];
+}
+  $("digSearchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const query = $("digSearchInput").value.trim();
+
+  if (!query) return;
+
+  const requestId = ++digSearchRequest;
+
+  $("digSearchButton").disabled = true;
+  $("digSearchButton").textContent = "Searching...";
+
+  $("digStatus").textContent = "Searching for albums...";
+  $("digResults").innerHTML = "";
+
+  $("digView").classList.add("has-results");
+  $("digReset").hidden = false;
+
+  digAlbums = [];
+
+  try {
+    const albums = await searchDigAlbums(query);
+
+    if (requestId !== digSearchRequest) return;
+
+    digAlbums = albums;
+
+    if (!digAlbums.length) {
+      $("digStatus").textContent =
+        "No albums found. Try another artist or album name.";
+      return;
+    }
+
+    $("digStatus").textContent =
+      `${digAlbums.length} album results · ${query}`;
+
+    renderDigAlbums();
+
+    if (!$("digView").hidden) {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    }
+
+  } catch (error) {
+    if (requestId !== digSearchRequest) return;
+
+    $("digStatus").textContent =
+      "Unable to search right now. Please try again.";
+
+    console.error("Dig Mode search:", error);
+
+  } finally {
+    if (requestId === digSearchRequest) {
+      $("digSearchButton").disabled = false;
+      $("digSearchButton").textContent = "Search Music";
+    }
+  }
+});
+
+$("digReset").addEventListener("click", () => {
+  digSearchRequest++;
+  digAlbums = [];
+
+  $("digSearchInput").value = "";
+  $("digResults").innerHTML = "";
+  $("digStatus").textContent = "";
+
+  $("digSearchButton").disabled = false;
+  $("digSearchButton").textContent = "Search Music";
+
+  $("digView").classList.remove("has-results");
+  $("digReset").hidden = true;
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+});
+  function renderDigAlbums() {
+  $("digResults").innerHTML = digAlbums.map(album => {
+    const id = String(album.collectionId);
+    const title = album.collectionName || "Unknown album";
+    const artist = album.artistName || "Unknown artist";
+    const year = (album.releaseDate || "").slice(0, 4);
+
+    const artwork = safeURL(
+      (album.artworkUrl100 || "").replace(
+        "100x100bb",
+        "600x600bb"
+      )
+    );
+
+    return `
+      <button
+        type="button"
+        class="dig-album-card"
+        data-dig-album="${escapeHTML(id)}"
+        aria-label="View ${escapeHTML(title)}"
+      >
+        <div class="dig-album-art">
+          ${artwork ? `
+            <img
+              src="${escapeHTML(artwork)}"
+              alt="${escapeHTML(title)}"
+              loading="lazy"
+            >
+          ` : ""}
+        </div>
+
+        <div class="dig-album-info">
+          <div class="dig-album-title">
+            ${escapeHTML(title)}
+          </div>
+
+          <div class="dig-album-artist">
+            ${escapeHTML(artist)}
+          </div>
+
+          <div class="dig-album-year">
+            ${escapeHTML(year)}
+          </div>
+
+          <div class="dig-album-link">
+            <span>View Album</span>
+            <span>›</span>
+          </div>
+        </div>
+      </button>
+    `;
+  }).join("");
+}
 $("savedIcon").addEventListener("click", () => {
   setDigMode(false);
 }, true);
