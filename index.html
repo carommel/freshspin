@@ -2458,26 +2458,25 @@ let digAlbums = [];
 let digSearchRequest = 0;
 
 async function searchDigAlbums(query) {
-  const params = new URLSearchParams({
-    term: query,
-    country: "CA",
-    media: "music",
-    entity: "album",
-    limit: "25"
-  });
+  const { data, error } =
+    await supabaseClient.functions.invoke("dig-search", {
+      body: {
+        query: query
+      }
+    });
 
-  const response = await fetch(
-    "https://itunes.apple.com/search?" + params.toString()
-  );
-
-  if (!response.ok) {
-    throw new Error("Album search failed");
+  if (error) {
+    console.error("Supabase Dig search:", error);
+    throw error;
   }
 
-  const data = await response.json();
+  if (!data || !Array.isArray(data.results)) {
+    throw new Error("Invalid album search response");
+  }
+
   const unique = new Map();
 
-  (data.results || []).forEach(album => {
+  data.results.forEach(album => {
     if (album.collectionId && album.collectionName) {
       unique.set(String(album.collectionId), album);
     }
