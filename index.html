@@ -2533,10 +2533,10 @@ async function searchDigAlbums(query) {
   } catch (error) {
     if (requestId !== digSearchRequest) return;
 
-    $("digStatus").textContent =
-      "Unable to search right now. Please try again.";
+  $("digStatus").textContent =
+  "Search error: " + error.name + " — " + error.message;
 
-    console.error("Dig Mode search:", error);
+console.error("Dig Mode search:", error);
 
   } finally {
     if (requestId === digSearchRequest) {
