@@ -883,8 +883,10 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   box-sizing: border-box;
 }
 
-.mini-player[hidden] {
-  display: none;
+.mini-player[hidden],
+.daily-update-bar[hidden],
+.toolbar-toggle[hidden] {
+  display: none !important;
 }
 
 #miniArtwork {
@@ -1029,6 +1031,36 @@ margin: 0 -16px;
 
 #playAllButton:active {
   opacity: 0.8;
+}
+  .daily-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.toolbar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-left: 1px solid #444;
+  border-radius: 0;
+  background: transparent;
+  color: #c8a45d;
+  cursor: pointer;
+}
+
+.toolbar-toggle[hidden] {
+  display: none !important;
+}
+
+.toolbar-toggle:active {
+  opacity: 0.6;
 }
   /* =========================
    DIG MODE
@@ -1637,7 +1669,7 @@ margin: 0 -16px;
   </nav>
 </div>
   
-<div class="daily-update-bar">
+<div id="dailyToolbar" class="daily-update-bar">
   <div class="daily-update-info">
     <div class="daily-update-title">
       <span class="daily-update-dot"></span>
@@ -1667,17 +1699,28 @@ margin: 0 -16px;
           class="daily-update-date"></span>
   </div>
 
+ <div class="daily-toolbar-actions">
   <div id="playAllContainer" hidden>
     <button id="playAllButton" type="button">
-      <svg width="14" height="14"
-           viewBox="0 0 24 24"
-           fill="currentColor"
-           aria-hidden="true">
-        <path d="M8 5v14l11-7z"/>
-      </svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
       Play All
     </button>
   </div>
+
+  <button id="showMusicPlayer"
+          class="toolbar-toggle"
+          type="button"
+          aria-label="Show music player"
+          hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round"
+         stroke-linejoin="round" aria-hidden="true">
+      <path d="m8 9 4-4 4 4"/>
+      <path d="m8 15 4 4 4-4"/>
+    </svg>
+  </button>
+</div>
 </div>
 
 <div class="filters" id="headerFilters">
@@ -1702,7 +1745,19 @@ margin: 0 -16px;
   <button id="miniPrevious" aria-label="Previous song"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button>
   <button id="miniPlayPause" aria-label="Play or pause">▶</button>
   <button id="miniNext" aria-label="Next song"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5v14l11-7z"/></svg></button>
-  <div class="mini-progress">
+  <button id="showDailyToolbar"
+        class="toolbar-toggle"
+        type="button"
+        aria-label="Show daily updates">
+  <svg width="20" height="20" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor"
+       stroke-width="1.8" stroke-linecap="round"
+       stroke-linejoin="round" aria-hidden="true">
+    <path d="m8 9 4-4 4 4"/>
+    <path d="m8 15 4 4 4-4"/>
+  </svg>
+</button>
+     <div class="mini-progress">
     <div id="miniProgressFill"></div>
   </div>
 </div>
@@ -1970,18 +2025,47 @@ function getTrack(id) {
   return tracks.find(t => trackId(t) === id) ||
     savedTracks[id];
 }
+  let activeToolbar = "daily";
+let lastToolbarTrack = null;
+
+function updateToolbarVisibility() {
+  const hasTrack = Boolean(playing && getTrack(playing));
+  const showPlayer = hasTrack && activeToolbar === "player";
+
+  $("dailyToolbar").hidden = showPlayer;
+  $("miniPlayer").hidden = !showPlayer;
+  $("showMusicPlayer").hidden = !hasTrack;
+}
+  $("showMusicPlayer").addEventListener("click", () => {
+  activeToolbar = "player";
+  updateToolbarVisibility();
+});
+
+$("showDailyToolbar").addEventListener("click", () => {
+  activeToolbar = "daily";
+  updateToolbarVisibility();
+});
 function updateMiniPlayer() {
   if (!playing) {
-    miniPlayer.hidden = true;
-    return;
-  }
+  activeToolbar = "daily";
+  lastToolbarTrack = null;
+  updateToolbarVisibility();
+  return;
+}
 
   const t = getTrack(playing);
 
-  if (!t) {
-    miniPlayer.hidden = true;
-    return;
-  }
+if (!t) {
+  activeToolbar = "daily";
+  lastToolbarTrack = null;
+  updateToolbarVisibility();
+  return;
+}
+
+if (playing !== lastToolbarTrack) {
+  activeToolbar = "player";
+  lastToolbarTrack = playing;
+}
 
   miniTitle.textContent = t.title || "Unknown title";
   miniArtist.textContent = t.artist || "Unknown artist";
@@ -2010,7 +2094,7 @@ $("miniSave").setAttribute(
  miniPlayPause.innerHTML = audio.paused
   ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
   : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
-  miniPlayer.hidden = false;
+  updateToolbarVisibility();
 }
 function getAvailableTracks() {
   if (tab === "saved") {
