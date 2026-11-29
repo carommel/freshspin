@@ -741,29 +741,27 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   color: #999;
 }
 
-.latest-music {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
-}
+
 
 .refresh-music-btn {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
   border-radius: 50%;
-  border: 1px solid #c8a45d;
-  background: #242424;
+  border: none;
+  background: transparent;
   color: #c8a45d;
-  font-size: 23px;
-  line-height: 1;
+  padding: 0;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.refresh-music-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .refresh-music-btn:active {
@@ -872,17 +870,15 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 }
 /* Fixed bottom mini music player */
 .mini-player {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  padding: 12px 16px 16px;
   background: #171717;
   color: #f5f1e8;
+  border-bottom: 1px solid #333;
   box-sizing: border-box;
 }
 
@@ -979,9 +975,10 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
 .mini-progress {
   position: absolute;
-  bottom: env(safe-area-inset-bottom, 0px);
+  bottom: 0;
   left: 0;
-  width: 100%;
+  width: calc(100% + 32px);
+margin: 0 -16px;
   height: 4px;
   background: #444;
 }
@@ -1000,17 +997,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   overflow-anchor: none;
 }
  /* Music discovery toolbar */
-.feed-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 4px 0 12px;
-}
 
-.feed-toolbar #status {
-  margin: 0;
-}
 
 /* Play All button */
 #playAllContainer {
@@ -1027,12 +1014,12 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  background: #f4e9d4;
-  color: #171717;
-  border: none;
+  gap: 7px;
+  background: transparent;
+  color: #c8a45d;
+  border: 1px solid #c8a45d;
   border-radius: 999px;
-  padding: 7px 12px;
+  padding: 8px 14px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -1654,32 +1641,69 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
     <div class="daily-update-title">
       <span class="daily-update-dot"></span>
       <span>UPDATED DAILY</span>
+
+      <button id="refreshMusic"
+              class="refresh-music-btn"
+              type="button"
+              aria-label="Refresh latest music">
+        <svg viewBox="0 0 24 24"
+             width="19" height="19"
+             fill="none" stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M3 11a9 9 0 0 1 15.36-6.36L21 7"/>
+          <path d="M21 3v4h-4"/>
+          <path d="M21 13a9 9 0 0 1-15.36 6.36L3 17"/>
+          <path d="M3 21v-4h4"/>
+        </svg>
+      </button>
+
     </div>
-    <span id="lastUpdated" class="daily-update-date"></span>
+
+    <span id="lastUpdated"
+          class="daily-update-date"></span>
   </div>
 
-  <div class="latest-music">
-    <span>Latest Music</span>
-    
-<button id="refreshMusic" class="refresh-music-btn"
-        type="button" aria-label="Refresh latest music">
-  <svg viewBox="0 0 24 24" width="19" height="19"
-       fill="none" stroke="currentColor"
-       stroke-width="2" stroke-linecap="round"
-       stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 11a9 9 0 0 1 15.36-6.36L21 7"/>
-    <path d="M21 3v4h-4"/>
-    <path d="M21 13a9 9 0 0 1-15.36 6.36L3 17"/>
-    <path d="M3 21v-4h4"/>
-  </svg>
-</button>
-
+  <div id="playAllContainer" hidden>
+    <button id="playAllButton" type="button">
+      <svg width="14" height="14"
+           viewBox="0 0 24 24"
+           fill="currentColor"
+           aria-hidden="true">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+      Play All
+    </button>
   </div>
 </div>
 
 <div class="filters" id="headerFilters">
-<input id="search" placeholder="Search music..." aria-label="Search music">
+  <input id="search"
+         placeholder="Search music..."
+         aria-label="Search music">
 </div>
+</div>
+   <div id="miniPlayer" class="mini-player" hidden>
+  <img id="miniArtwork" alt="Album artwork">
+  <div class="mini-track-group">
+  <div class="mini-track-info">
+    <div id="miniTitle"></div>
+    <div id="miniArtist"></div>
+  </div>
+  <button id="miniSave" type="button" aria-label="Save song" aria-pressed="false">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 3H18V21L12 17L6 21Z"/>
+    </svg>
+  </button>
+</div>
+  <button id="miniPrevious" aria-label="Previous song"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button>
+  <button id="miniPlayPause" aria-label="Play or pause">▶</button>
+  <button id="miniNext" aria-label="Next song"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5v14l11-7z"/></svg></button>
+  <div class="mini-progress">
+    <div id="miniProgressFill"></div>
+  </div>
 </div>
 </header>
 
@@ -1687,18 +1711,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
 <div id="musicView">
 
-  <div class="feed-toolbar">
-    <div id="status">Loading music...</div>
-
-    <div id="playAllContainer" hidden>
-      <button id="playAllButton" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M3 5v14l11-7z"/>
-        </svg>
-        Play All
-      </button>
-    </div>
-  </div>
+ <div id="status" role="status">Loading music...</div>
 
   <div id="feed"></div>
   <button id="more">Load More</button>
@@ -1800,26 +1813,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
 </main>
 <footer>Discover. Preview. Save. Repeat.</footer>
-  <div id="miniPlayer" class="mini-player" hidden>
-  <img id="miniArtwork" alt="Album artwork">
-  <div class="mini-track-group">
-  <div class="mini-track-info">
-    <div id="miniTitle"></div>
-    <div id="miniArtist"></div>
-  </div>
-  <button id="miniSave" type="button" aria-label="Save song" aria-pressed="false">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
-      <path d="M6 3H18V21L12 17L6 21Z"/>
-    </svg>
-  </button>
-</div>
-  <button id="miniPrevious" aria-label="Previous song"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button>
-  <button id="miniPlayPause" aria-label="Play or pause">▶</button>
-  <button id="miniNext" aria-label="Next song"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5v14l11-7z"/></svg></button>
-  <div class="mini-progress">
-    <div id="miniProgressFill"></div>
-  </div>
-</div>
+ 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
   
@@ -2124,12 +2118,10 @@ function render() {
 
   const shown = filtered.slice(0, visibleCount);
 
-  $("status").textContent =
-    filtered.length + " music discoveries" +
-    (tab === "all" ? " · latest 75" : "") +
-    (filtered.length > shown.length
-      ? " · showing " + shown.length
-      : "");
+ $("status").textContent =
+  filtered.length === 0 ? "No music found." : "";
+
+$("status").hidden = filtered.length > 0;
 
   $("feed").innerHTML = shown.map(t => {
     const id = trackId(t);
@@ -3220,11 +3212,14 @@ fetch("./data/library.json")
     render();
   })
   .catch(error => {
-    console.error(error);
-    $("status").textContent = "Music library unavailable";
-    $("feed").innerHTML =
-      "<p>We couldn't load the music library. Please try again later.</p>";
-  });
+  console.error(error);
+
+  $("status").hidden = false;
+  $("status").textContent = "Music library unavailable";
+
+  $("feed").innerHTML =
+    "<p>We couldn't load the music library. Please try again later.</p>";
+});
   
 fetch("./data/feed.json")
   .then(r => {
