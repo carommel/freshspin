@@ -1971,6 +1971,8 @@ render();
 
 let tracks = [];
   const digTracks = new Map();
+  let currentDigAlbumQueue = [];
+let activeDigPlaybackQueue = null;
 let tab = "all";
 let playing = null;
 let visibleCount = 25; 
@@ -2174,6 +2176,11 @@ function getAvailableTracks() {
   return tracks.filter(t => t.category === tab);
 }
 function getPlaybackQueue() {
+    if (activeDigPlaybackQueue !== null) {
+    return activeDigPlaybackQueue
+      .map(id => digTracks.get(id))
+      .filter(t => t && safeURL(t.previewUrl));
+  }
   const q = $("search").value.trim().toLowerCase();
   const g = $("genre").value.toLowerCase();
 
@@ -2195,6 +2202,7 @@ function getPlaybackQueue() {
 }
   function scrollToPlayingCard() {
   if (!playing) return;
+      if (activeDigPlaybackQueue !== null) return;
       const queue = getPlaybackQueue();
   const trackIndex = queue.findIndex(
     t => trackId(t) === playing
@@ -2512,6 +2520,7 @@ async function playTrackById(id) {
   if (!play || play.disabled) return;
 
   const id = play.dataset.play;
+      activeDigPlaybackQueue = [...currentDigAlbumQueue];
 
   if (playing === id) {
     if (audio.paused) {
@@ -2614,12 +2623,20 @@ if (!likesReady) return;
 
 
 
-  if (play) {
+    if (play) {
+    activeDigPlaybackQueue = null;
     await playTrackById(play.dataset.play);
   }
 });
 
 audio.addEventListener("ended", async () => {
+    if (activeDigPlaybackQueue !== null) {
+    stop();
+    activeDigPlaybackQueue = null;
+    updateMiniPlayer();
+    render();
+    return;
+  }
   const queue = getPlaybackQueue();
 
   const currentIndex = queue.findIndex(
@@ -2685,6 +2702,7 @@ audio.addEventListener("emptied", () => {
   miniProgressFill.style.width = "0%";
 });
   $("playAllButton").addEventListener("click", async () => {
+      activeDigPlaybackQueue = null;
   const queue = getPlaybackQueue();
 
   if (!queue.length) return;
@@ -2714,9 +2732,11 @@ audio.addEventListener("emptied", () => {
 });
   $("miniNext").addEventListener("click", async () => {
   const queue = getPlaybackQueue();
-  const currentIndex = queue.findIndex(t => trackId(t) === playing);
-  const nextTrack = queue[currentIndex + 1];
+   const currentIndex = queue.findIndex(t => trackId(t) === playing);
 
+  if (currentIndex === -1) return;
+
+  const nextTrack = queue[currentIndex + 1];
   if (!nextTrack) return;
 
    audio.pause();
@@ -2734,9 +2754,10 @@ audio.addEventListener("emptied", () => {
   try {
     await audio.play();
     updateMiniPlayer();
-  } catch {
+    } catch {
     stop();
     render();
+    updateMiniPlayer();
     alert("Next preview unavailable.");
   }
 });
@@ -2993,6 +3014,9 @@ async function fetchDigAlbumTracks(albumId) {
 }
 
 function renderDigAlbumTracks(tracks) {
+    currentDigAlbumQueue = tracks
+    .filter(track => track.trackId && safeURL(track.previewUrl))
+    .map(track => String(track.trackId));
     tracks.forEach(track => {
     if (!track.trackId) return;
 
