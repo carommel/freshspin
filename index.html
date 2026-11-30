@@ -2078,7 +2078,26 @@ $("showDailyToolbar").addEventListener("click", () => {
   activeToolbar = "daily";
   updateToolbarVisibility();
 });
+  function updateDigTrackButtons() {
+  document.querySelectorAll(
+    "#digAlbumTracks .dig-track-play"
+  ).forEach(button => {
+    const isPlaying =
+      playing === button.dataset.play &&
+      !audio.paused;
+
+    button.innerHTML = isPlaying
+      ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+
+    button.setAttribute(
+      "aria-label",
+      isPlaying ? "Pause track" : "Sample track"
+    );
+  });
+}
 function updateMiniPlayer() {
+    updateDigTrackButtons();
   if (!playing) {
   activeToolbar = "daily";
   lastToolbarTrack = null;
@@ -2492,7 +2511,25 @@ async function playTrackById(id) {
 
   if (!play || play.disabled) return;
 
-  await playTrackById(play.dataset.play);
+  const id = play.dataset.play;
+
+  if (playing === id) {
+    if (audio.paused) {
+      try {
+        await audio.play();
+      } catch {
+        alert("Preview unavailable.");
+      }
+    } else {
+      audio.pause();
+    }
+
+    render();
+    updateMiniPlayer();
+    return;
+  }
+
+  await playTrackById(id);
 });
 $("feed").addEventListener("click", async e => {
   const play = e.target.closest("[data-play]");
@@ -3165,7 +3202,7 @@ try {
   if (requestId !== digAlbumRequest) return;
 
   renderDigAlbumTracks(tracks);
-
+updateDigTrackButtons();
 } catch (error) {
   if (requestId !== digAlbumRequest) return;
 
