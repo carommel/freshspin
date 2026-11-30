@@ -1970,6 +1970,7 @@ render();
 
 
 let tracks = [];
+  const digTracks = new Map();
 let tab = "all";
 let playing = null;
 let visibleCount = 25; 
@@ -2054,7 +2055,8 @@ function newestFirst(a, b) {
 
 function getTrack(id) {
   return tracks.find(t => trackId(t) === id) ||
-    savedTracks[id];
+    savedTracks[id] ||
+    digTracks.get(String(id));
 }
   let activeToolbar = "daily";
 let lastToolbarTrack = null;
@@ -2458,7 +2460,40 @@ function toggleSavedTrack(id) {
   render();
   updateMiniPlayer();
 }
+async function playTrackById(id) {
+  const t = getTrack(id);
 
+  if (!t || !safeURL(t.previewUrl)) return;
+
+  if (playing === id) {
+    stop();
+    render();
+    updateMiniPlayer();
+    return;
+  }
+
+  stop();
+  audio.src = safeURL(t.previewUrl);
+  playing = id;
+  render();
+
+  try {
+    await audio.play();
+    updateMiniPlayer();
+  } catch {
+    stop();
+    render();
+    updateMiniPlayer();
+    alert("Preview unavailable.");
+  }
+}
+  $("digAlbumTracks").addEventListener("click", async e => {
+  const play = e.target.closest("[data-play]");
+
+  if (!play || play.disabled) return;
+
+  await playTrackById(play.dataset.play);
+});
 $("feed").addEventListener("click", async e => {
   const play = e.target.closest("[data-play]");
   const save = e.target.closest("[data-save]");
@@ -2543,31 +2578,7 @@ if (!likesReady) return;
 
 
   if (play) {
-    const id = play.dataset.play;
-    const t = getTrack(id);
-
-    if (!t || !safeURL(t.previewUrl)) return;
-
-    if (playing === id) {
-      stop();
-      render();
-      return;
-    }
-
-    stop();
-audio.src = safeURL(t.previewUrl);
-playing = id;
-render();
-
-try {
-  await audio.play();
-  updateMiniPlayer();
-} catch {
-  stop();
-  render();
-  updateMiniPlayer();
-  alert("Preview unavailable.");
-}
+    await playTrackById(play.dataset.play);
   }
 });
 
@@ -2945,6 +2956,20 @@ async function fetchDigAlbumTracks(albumId) {
 }
 
 function renderDigAlbumTracks(tracks) {
+    tracks.forEach(track => {
+    if (!track.trackId) return;
+
+    const id = String(track.trackId);
+
+    digTracks.set(id, {
+      id,
+      title: track.trackName || "Unknown title",
+      artist: track.artistName || "Unknown artist",
+      artwork: track.artworkUrl100 || "",
+      previewUrl: track.previewUrl || "",
+      listenUrl: track.trackViewUrl || ""
+    });
+  });
   if (!tracks.length) {
     $("digAlbumTracks").innerHTML = "";
     $("digAlbumTrackStatus").textContent =
@@ -2986,9 +3011,10 @@ function renderDigAlbumTracks(tracks) {
           </div>
 
           <button type="button"
-                  class="dig-track-play"
-                  aria-label="Sample track"
-                  disabled>
+        class="dig-track-play"
+        aria-label="Sample track"
+        data-play="${escapeHTML(String(track.trackId || ""))}"
+        ${track.trackId && safeURL(track.previewUrl) ? "" : "disabled"}>
             <svg viewBox="0 0 24 24"
                  fill="currentColor"
                  aria-hidden="true">
