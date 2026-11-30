@@ -2188,7 +2188,10 @@ function getAvailableTracks() {
       }
     });
 
-    return [...combined.values()].sort(newestFirst);
+    return [...saved]
+  .reverse()
+  .map(id => combined.get(id))
+  .filter(Boolean);
   }
 
   if (tab === "all") {
