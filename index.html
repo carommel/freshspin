@@ -2081,6 +2081,24 @@ $("showDailyToolbar").addEventListener("click", () => {
   updateToolbarVisibility();
 });
   function updateDigTrackButtons() {
+      document.querySelectorAll(
+    "#digAlbumTracks .dig-track-save"
+  ).forEach(button => {
+    const isSaved = saved.has(button.dataset.save);
+    const svg = button.querySelector("svg");
+
+    if (svg) {
+      svg.setAttribute("fill", isSaved ? "#c8a45d" : "none");
+      svg.setAttribute("stroke", isSaved ? "#c8a45d" : "currentColor");
+    }
+
+    button.setAttribute(
+      "aria-label",
+      isSaved ? "Unsave track" : "Save track"
+    );
+
+    button.setAttribute("aria-pressed", String(isSaved));
+  });
   document.querySelectorAll(
     "#digAlbumTracks .dig-track-play"
   ).forEach(button => {
@@ -2292,11 +2310,11 @@ const dateLabel = addedDate
         year: "numeric"
       }).toUpperCase()
   : "";
-    const categoryLabel =
-      t.category === "old" ? "REDISCOVER" :
-      t.category === "artist" ? "NEW ARTISTS" :
-      "JUST DROPPED";
-
+   const categoryLabel =
+  t.category === "dig" ? "DIG MODE" :
+  t.category === "old" ? "REDISCOVER" :
+  t.category === "artist" ? "NEW ARTISTS" :
+  "JUST DROPPED";
     
 return `<article class="card ${playing === id ? 'now-playing' : ''}" data-track-id="${escapeHTML(id)}">
 
@@ -2471,7 +2489,18 @@ function toggleSavedTrack(id) {
   } else {
     if (!track) return;
     saved.add(id);
-    savedTracks[id] = track;
+
+savedTracks[id] = track.category === "dig"
+  ? {
+      ...track,
+      added: new Date().toLocaleDateString("en-CA", {
+        timeZone: "America/Toronto",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      })
+    }
+  : track;
   }
 
   localStorage.setItem(
@@ -2514,9 +2543,17 @@ async function playTrackById(id) {
     alert("Preview unavailable.");
   }
 }
-  $("digAlbumTracks").addEventListener("click", async e => {
-  const play = e.target.closest("[data-play]");
+ $("digAlbumTracks").addEventListener("click", async e => {
+  const save = e.target.closest("[data-save]");
 
+  if (save) {
+    if (!save.disabled) {
+      toggleSavedTrack(save.dataset.save);
+    }
+    return;
+  }
+
+  const play = e.target.closest("[data-play]");
   if (!play || play.disabled) return;
 
   const id = play.dataset.play;
@@ -3022,14 +3059,20 @@ function renderDigAlbumTracks(tracks) {
 
     const id = String(track.trackId);
 
-    digTracks.set(id, {
-      id,
-      title: track.trackName || "Unknown title",
-      artist: track.artistName || "Unknown artist",
-      artwork: track.artworkUrl100 || "",
-      previewUrl: track.previewUrl || "",
-      listenUrl: track.trackViewUrl || ""
-    });
+   digTracks.set(id, {
+  id,
+  title: track.trackName || "Unknown title",
+  artist: track.artistName || "Unknown artist",
+  artwork: track.artworkUrl100 || "",
+  previewUrl: track.previewUrl || "",
+  listenUrl: track.trackViewUrl || "",
+  album: track.collectionName || "",
+  genre: track.primaryGenreName || "",
+  category: "dig",
+  description: track.collectionName
+    ? "From the album " + track.collectionName
+    : "Discovered through Dig Mode."
+});
   });
   if (!tracks.length) {
     $("digAlbumTracks").innerHTML = "";
@@ -3094,9 +3137,10 @@ function renderDigAlbumTracks(tracks) {
           </div>
 
           <button type="button"
-                  class="dig-track-save"
-                  aria-label="Save track"
-                  disabled>
+        class="dig-track-save"
+        data-save="${escapeHTML(String(track.trackId || ""))}"
+        aria-label="Save track"
+        ${track.trackId ? "" : "disabled"}>
             <svg viewBox="0 0 24 24"
                  fill="none"
                  stroke="currentColor"
