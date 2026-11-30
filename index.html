@@ -2153,7 +2153,11 @@ $("miniSave").setAttribute(
   isSaved ? "Remove from Saved" : "Save song"
 );
 
-  const artwork = safeURL(t.artwork);
+  const artwork = safeURL(
+  t.category === "dig"
+    ? String(t.artwork || "").replace(/100x100/g, "600x600")
+    : t.artwork
+);
 
   if (artwork) {
     miniArtwork.src = artwork;
@@ -3063,7 +3067,8 @@ function renderDigAlbumTracks(tracks) {
   id,
   title: track.trackName || "Unknown title",
   artist: track.artistName || "Unknown artist",
-  artwork: track.artworkUrl100 || "",
+  artwork: (track.artworkUrl100 || "")
+  .replace(/100x100/g, "600x600"),
   previewUrl: track.previewUrl || "",
   listenUrl: track.trackViewUrl || "",
   album: track.collectionName || "",
