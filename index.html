@@ -1973,7 +1973,11 @@ let tracks = [];
   const digTracks = new Map();
   let currentDigAlbumQueue = [];
 let activeDigPlaybackQueue = null;
-let tab = "all";
+let tab = localStorage.getItem("recs-browse-category") || "all";
+
+if (!["all", "new", "artist", "old", "saved"].includes(tab)) {
+  tab = "all";
+}
 let playing = null;
 let visibleCount = 25; 
 let likedSongs = new Set();
@@ -2831,8 +2835,11 @@ audio.addEventListener("emptied", () => {
   }
 });
 document.querySelectorAll("[data-tab]").forEach(b => {
+  b.classList.toggle("active", b.dataset.tab === tab);
+
   b.onclick = () => {
     tab = b.dataset.tab;
+localStorage.setItem("recs-browse-category", tab);
     visibleCount = PAGE_SIZE;
     stop();
 
