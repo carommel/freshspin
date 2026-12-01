@@ -1139,7 +1139,13 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   cursor: pointer;
   box-sizing: border-box;
 }
-
+#digView.has-results #digBack {
+  display: none;
+}
+  #digView.album-open #digBack,
+#digView.album-open #digReset {
+  display: none;
+}
 .dig-heading {
   text-align: center;
   margin: 0 0 24px;
@@ -1802,6 +1808,9 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   <button id="digBack" class="dig-back" type="button">
     ← Back to Music
   </button>
+   <button id="digReset" type="button" hidden>
+  ← Back to Dig &amp; Scan
+</button>
 
   <div class="dig-heading">
     <h2>DIG MODE<span class="gold">.</span></h2>
@@ -1863,9 +1872,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
   </form>
 
-  <button id="digReset" type="button" hidden>
-  ← Back to Dig &amp; Scan
-</button>
+ 
 
 <div id="digStatus" aria-live="polite"></div>
 
