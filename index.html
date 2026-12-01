@@ -1292,7 +1292,9 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   margin-top: 0;
   margin-bottom: 16px;
 }
-
+#digStatus:empty {
+  display: none;
+}
 #digResults {
   margin-top: 12px;
 }
@@ -1421,7 +1423,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   font-weight: 600;
   min-height: 44px;
   padding: 10px 14px;
-  margin: 20px 0;
+  margin: 20px 0 8px;
   cursor: pointer;
   box-sizing: border-box;
 }
@@ -2942,8 +2944,9 @@ return [...unique.values()].sort(
       return;
     }
 
-    $("digStatus").textContent =
-      `${digAlbums.length} album results · ${query}`;
+   $("digStatus").textContent = digAlbums.length
+  ? ""
+  : "No albums found.";
 
     renderDigAlbums();
 
