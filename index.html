@@ -904,10 +904,10 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   overflow: hidden;
   opacity: 1;
   transition:
-    height 0.3s ease,
-    padding 0.3s ease,
-    opacity 0.25s ease,
-    border-width 0.3s ease;
+  height 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+  padding 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+  opacity 0.8s ease,
+  border-width 0.8s ease;
 }
 
 .mini-player.is-collapsed {
@@ -1089,7 +1089,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 }
 #showMusicPlayer svg {
   transform: rotate(180deg);
-  transition: transform 0.3s ease;
+  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 #showMusicPlayer.player-expanded svg {
