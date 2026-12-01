@@ -32,6 +32,7 @@ h1{margin:0;font-size:29px;letter-spacing:-1px}
   align-items:center;
   justify-content:space-between;
   gap:12px;
+  padding-bottom:8px;
 }
 
 .header-brand{
@@ -47,6 +48,22 @@ h1{margin:0;font-size:29px;letter-spacing:-1px}
   letter-spacing:-1px;
   margin:0;
   flex-shrink:0;
+}
+  #homeLogo{
+  display:block;
+  background:transparent;
+  border:0;
+  padding:0;
+  margin:0;
+  font:inherit;
+  color:inherit;
+  letter-spacing:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+
+#homeLogo > span{
+  display:block;
 }
 
 .header-brand .subtitle{
@@ -1645,9 +1662,11 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 <div class="inner">
 <div class="header-top">
   <div class="header-brand">
-    <h1 class="brand-logo">
-  <span>RECS N’</span>
-  <span>EFFECT<span class="gold">.</span></span>
+   <h1 class="brand-logo">
+  <button id="homeLogo" type="button" aria-label="Return to All Music">
+    <span>RECS N’</span>
+    <span>EFFECT<span class="gold">.</span></span>
+  </button>
 </h1>
    <div class="subtitle">
   <span class="sampling-tagline">DISCOVER &amp; SAMPLE.</span>
@@ -2857,6 +2876,28 @@ $("digIcon").addEventListener("click", () => {
 
 $("digBack").addEventListener("click", () => {
   setDigMode(false);
+});
+  $("homeLogo").addEventListener("click", () => {
+  setDigMode(false);
+
+  tab = "all";
+  localStorage.setItem("recs-browse-category", tab);
+  visibleCount = PAGE_SIZE;
+
+  $("search").value = "";
+  $("genre").value = "all";
+
+  document.querySelectorAll("[data-tab]").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === "all");
+  });
+
+  render();
+  updateMiniPlayer();
+
+  window.scrollTo({
+    top: 0,
+    behavior: "instant"
+  });
 });
 let digAlbums = [];
   let selectedDigAlbum = null;
