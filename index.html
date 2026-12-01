@@ -1453,6 +1453,11 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 #digReset[hidden] {
   display: none;
 }
+  #digView.player-open #digBack,
+#digView.player-open #digReset,
+#digView.player-open #digAlbumBack {
+  margin-top: 0;
+}
   /* DIG MODE - ALBUM DETAILS */
 
 #digAlbumDetails[hidden] {
@@ -2098,6 +2103,9 @@ function updateToolbarVisibility() {
 
 const showPlayer = hasTrack &&
   (isDigMode || activeToolbar === "player");
+  $("digView").classList.toggle(
+  "player-open", isDigMode && showPlayer
+);
 
   $("dailyToolbar").hidden = !hasTrack || isDigMode;
   $("miniPlayer").hidden = !hasTrack;
