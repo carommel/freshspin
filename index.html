@@ -2036,9 +2036,12 @@ let lastToolbarTrack = null;
 
 function updateToolbarVisibility() {
   const hasTrack = Boolean(playing && getTrack(playing));
-  const showPlayer = hasTrack && activeToolbar === "player";
+ const isDigMode = !$("digView").hidden;
 
-  $("dailyToolbar").hidden = !hasTrack;
+const showPlayer = hasTrack &&
+  (isDigMode || activeToolbar === "player");
+
+  $("dailyToolbar").hidden = !hasTrack || isDigMode;
   $("miniPlayer").hidden = !hasTrack;
 
   $("miniPlayer").classList.toggle(
@@ -2047,7 +2050,7 @@ function updateToolbarVisibility() {
 
   $("miniPlayer").inert = !showPlayer;
 
-  $("showMusicPlayer").hidden = !hasTrack;
+  $("showMusicPlayer").hidden = !hasTrack || isDigMode;
     $("showMusicPlayer").setAttribute(
     "aria-expanded", String(showPlayer)
   );
@@ -2794,11 +2797,7 @@ $("genre").onchange = () => {
     open ? "none" : "";
 const playerToggle = $("dailyToolbar");
 
-if (open) {
-  document.querySelector(".header-icons").appendChild(playerToggle);
-} else {
-  document.querySelector(".category-bar").appendChild(playerToggle);
-}
+
 document.querySelector(".header-top").style.paddingBottom =
     open ? "8px" : "";
     
@@ -2811,7 +2810,7 @@ document.querySelector(".header-top").style.paddingBottom =
 
   closeGenreMenu();
   $("headerFilters").classList.remove("open");
-
+updateToolbarVisibility();
   window.scrollTo({
     top: 0,
     behavior: "instant"
