@@ -2113,6 +2113,48 @@ let tab = localStorage.getItem("recs-browse-category") || "all";
 if (!["all", "new", "artist", "old", "saved"].includes(tab)) {
   tab = "all";
 }
+  const DIG_SESSION_KEY = "recs-dig-session";
+let restoringDigSession = false;
+
+function loadDigSession() {
+  try {
+    return JSON.parse(
+      sessionStorage.getItem(DIG_SESSION_KEY) || "null"
+    );
+  } catch {
+    return null;
+  }
+}
+  function saveDigSession() {
+  if (restoringDigSession) return;
+
+  try {
+    const digView = $("digView");
+
+    const state = {
+      open: !digView.hidden,
+      page: digView.classList.contains("album-open")
+        ? "album"
+        : digView.classList.contains("has-results")
+          ? "results"
+          : "home",
+      query: $("digSearchInput").value,
+      albums: digAlbums,
+      album: selectedDigAlbum,
+      hasResults: digView.classList.contains("has-results"),
+      resultsScroll: digResultsScrollPosition,
+      scrollY: window.scrollY
+    };
+
+    sessionStorage.setItem(
+      DIG_SESSION_KEY,
+      JSON.stringify(state)
+    );
+  } catch (error) {
+    console.warn("Unable to save Dig session:", error);
+  }
+}
+  window.addEventListener("pagehide", saveDigSession);
 let playing = null;
 let visibleCount = 25; 
 let likedSongs = new Set();
@@ -2998,6 +3040,7 @@ updateToolbarVisibility();
   window.scrollTo({
     top: 0,
     behavior: "instant"
+    saveDigSession();
   });
 }
 
@@ -3172,7 +3215,7 @@ if (digSearchHistory.length) {
   html += `
     <section class="dig-history-section">
       <div class="dig-history-heading">
-        <h3>Recently Viewed</h3>
+        <h3>Recently Viewed Albums</h3>
         <button type="button"
                 class="dig-history-clear"
                 data-history-clear="album">
@@ -3229,7 +3272,7 @@ if (digSearchHistory.length) {
   html += `
     <section class="dig-history-section">
       <div class="dig-history-heading">
-        <h3>Recently Sampled</h3>
+        <h3>Recently Sampled Tracks</h3>>
         <button type="button"
                 class="dig-history-clear"
                 data-history-clear="track">
@@ -3494,7 +3537,7 @@ if (remove) {
   : "No albums found.";
 
     renderDigAlbums();
-
+saveDigSession();
     if (!$("digView").hidden) {
       window.scrollTo({
         top: 0,
@@ -3531,7 +3574,7 @@ $("digReset").addEventListener("click", () => {
   $("digView").classList.remove("has-results");
   $("digReset").hidden = true;
   renderDigHistory();
-
+  saveDigSession();
   window.scrollTo({
     top: 0,
     behavior: "smooth"
@@ -3796,6 +3839,7 @@ try {
 
   renderDigAlbumTracks(tracks);
 updateDigTrackButtons();
+  saveDigSession();
 } catch (error) {
   if (requestId !== digAlbumRequest) return;
 
@@ -3827,6 +3871,7 @@ $("digResults").addEventListener("click", e => {
   $("digAlbumLinks").innerHTML = "";
   $("digAlbumTracks").innerHTML = "";
   $("digAlbumTrackStatus").textContent = "";
+    saveDigSession();
 
   requestAnimationFrame(() => {
     if (!$("digView").hidden &&
@@ -3996,8 +4041,73 @@ fetch("./data/library.json")
   
 
 
+async function restoreDigSession() {
+  const state = loadDigSession();
 
+  if (!state || state.open !== true) return;
+
+  restoringDigSession = true;
+
+  try {
+    setDigMode(true);
+
+    $("digSearchInput").value = state.query || "";
+    digAlbums = Array.isArray(state.albums)
+      ? state.albums
+      : [];
+
+    if (
+  state.page === "results" ||
+  (state.page === "album" && state.hasResults === true)
+) {
+      $("digView").classList.add("has-results");
+      $("digReset").hidden = false;
+      renderDigAlbums();
+
+      $("digStatus").textContent = digAlbums.length
+        ? ""
+        : "No albums found.";
+    }
+
+    if (
+      state.page === "album" &&
+      state.album &&
+      state.album.collectionId
+    ) {
+      const albumId = String(state.album.collectionId);
+
+      if (
+        !digAlbums.some(
+          item => String(item.collectionId) === albumId
+        ) &&
+        !digAlbumHistory.some(
+          item => String(item.collectionId) === albumId
+        )
+      ) {
+        digAlbumHistory.unshift(state.album);
+      }
+
+      await openDigAlbum(albumId);
+
+      digResultsScrollPosition =
+        Number(state.resultsScroll) || 0;
+    }
+
+    requestAnimationFrame(() => {
+      window.scrollTo({
+        top: Number(state.scrollY) || 0,
+        behavior: "instant"
+      });
+    });
+
+  } catch (error) {
+    console.warn("Unable to restore Dig session:", error);
+  } finally {
+    restoringDigSession = false;
+  }
+}
 initializeLikesUser();
+  restoreDigSession();
 </script>
   
 
