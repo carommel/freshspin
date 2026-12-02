@@ -1317,6 +1317,111 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 #digStatus:empty {
   display: none;
 }
+  #digHistory {
+  margin-top: 28px;
+}
+
+#digHistory[hidden],
+#digView.has-results #digHistory,
+#digView.album-open #digHistory {
+  display: none;
+}
+
+.dig-history-section {
+  margin-bottom: 24px;
+}
+
+.dig-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.dig-history-heading h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #FAF7F0;
+  margin: 0;
+}
+
+.dig-history-clear {
+  background: none;
+  border: none;
+  color: #c8a45d;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 8px 0 8px 12px;
+}
+  .dig-history-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #333;
+}
+
+.dig-history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #FAF7F0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dig-history-art {
+  width: 48px;
+  height: 48px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #252525;
+}
+
+.dig-history-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dig-history-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dig-history-subtitle {
+  display: block;
+  color: #aaa;
+  font-size: 12px;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dig-history-remove {
+  background: none;
+  border: none;
+  color: #888;
+  font-size: 20px;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.dig-history-icon {
+  color: #c8a45d;
+  flex-shrink: 0;
+}
 #digResults {
   margin-top: 12px;
 }
@@ -1904,7 +2009,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   </form>
 
  
-
+<div id="digHistory" hidden></div>
 <div id="digStatus" aria-live="polite"></div>
 
   <div id="digResults"></div>
@@ -2604,6 +2709,16 @@ async function playTrackById(id) {
     alert("Preview unavailable.");
   }
 }
+  audio.addEventListener("playing", () => {
+  if (!playing || activeDigPlaybackQueue === null) return;
+
+  const track = getTrack(playing);
+
+  if (track) {
+    addDigTrackHistory(track);
+    renderDigHistory();
+  }
+});
  $("digAlbumTracks").addEventListener("click", async e => {
   const save = e.target.closest("[data-save]");
 
@@ -2877,6 +2992,9 @@ const playerToggle = $("dailyToolbar");
   closeGenreMenu();
   $("headerFilters").classList.remove("open");
 updateToolbarVisibility();
+    if (open) {
+  renderDigHistory();
+}
   window.scrollTo({
     top: 0,
     behavior: "instant"
@@ -2916,7 +3034,261 @@ let digAlbums = [];
   let selectedDigAlbum = null;
 let digResultsScrollPosition = 0;
 let digSearchRequest = 0;
+  function loadDigHistory(key) {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+  function saveDigHistory(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (error) {
+    console.warn("Unable to save Dig history:", error);
+  }
+}
 
+let digSearchHistory = loadDigHistory("recs-dig-search-history");
+let digAlbumHistory = loadDigHistory("recs-dig-album-history");
+let digTrackHistory = loadDigHistory("recs-dig-track-history");
+
+const DIG_SEARCH_HISTORY_LIMIT = 10;
+const DIG_ALBUM_HISTORY_LIMIT = 20;
+const DIG_TRACK_HISTORY_LIMIT = 50;
+function addDigSearchHistory(query) {
+  const value = String(query || "").trim();
+  if (!value) return;
+
+  digSearchHistory = digSearchHistory.filter(
+    item => item.toLowerCase() !== value.toLowerCase()
+  );
+
+  digSearchHistory.unshift(value);
+
+  digSearchHistory = digSearchHistory.slice(
+    0, DIG_SEARCH_HISTORY_LIMIT
+  );
+
+    saveDigHistory("recs-dig-search-history", digSearchHistory);
+}
+  function addDigAlbumHistory(album) {
+  if (!album || !album.collectionId) return;
+
+  const id = String(album.collectionId);
+
+  digAlbumHistory = digAlbumHistory.filter(
+    item => String(item.collectionId) !== id
+  );
+
+  digAlbumHistory.unshift(album);
+
+  digAlbumHistory = digAlbumHistory.slice(
+    0, DIG_ALBUM_HISTORY_LIMIT
+  );
+
+  saveDigHistory("recs-dig-album-history", digAlbumHistory);
+}
+  function addDigTrackHistory(track) {
+  if (!track || track.id == null) return;
+
+  const id = String(track.id);
+
+  digTrackHistory = digTrackHistory.filter(
+    item => String(item.id) !== id
+  );
+
+  digTrackHistory.unshift(track);
+
+  digTrackHistory = digTrackHistory.slice(
+    0, DIG_TRACK_HISTORY_LIMIT
+  );
+
+ saveDigHistory("recs-dig-track-history", digTrackHistory);
+}
+  function renderDigHistory() {
+  const container = $("digHistory");
+
+  const hasHistory =
+    digSearchHistory.length > 0 ||
+    digAlbumHistory.length > 0 ||
+    digTrackHistory.length > 0;
+
+  container.hidden = !hasHistory;
+
+  if (!hasHistory) {
+    container.innerHTML = "";
+    return;
+  }
+
+  let html = "";
+if (digSearchHistory.length) {
+  html += `
+    <section class="dig-history-section">
+      <div class="dig-history-heading">
+        <h3>Recent Searches</h3>
+        <button type="button"
+                class="dig-history-clear"
+                data-history-clear="search">
+          Clear all
+        </button>
+      </div>
+
+      ${digSearchHistory.map(query => `
+        <div class="dig-history-row">
+          <button type="button"
+                  class="dig-history-item"
+                  data-history-search="${escapeHTML(query)}">
+
+            <svg class="dig-history-icon"
+                 width="20" height="20"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.6">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v5l3 2"/>
+            </svg>
+
+            <span class="dig-history-title">
+              ${escapeHTML(query)}
+            </span>
+          </button>
+
+          <button type="button"
+                  class="dig-history-remove"
+                  data-history-remove="search"
+                  data-history-id="${escapeHTML(query)}"
+                  aria-label="Remove search">
+            &times;
+          </button>
+        </div>
+      `).join("")}
+    </section>
+  `;
+}
+    if (digAlbumHistory.length) {
+  html += `
+    <section class="dig-history-section">
+      <div class="dig-history-heading">
+        <h3>Recently Viewed</h3>
+        <button type="button"
+                class="dig-history-clear"
+                data-history-clear="album">
+          Clear all
+        </button>
+      </div>
+
+      ${digAlbumHistory.map(album => {
+        const id = String(album.collectionId);
+        const artwork = safeURL(
+          (album.artworkUrl100 || "")
+            .replace("100x100bb", "600x600bb")
+        );
+
+        return `
+          <div class="dig-history-row">
+            <button type="button"
+                    class="dig-history-item"
+                    data-history-album="${escapeHTML(id)}">
+
+              ${artwork ? `
+                <img class="dig-history-art"
+                     src="${escapeHTML(artwork)}"
+                     alt=""
+                     loading="lazy">
+              ` : `
+                <span class="dig-history-art"></span>
+              `}
+
+              <span class="dig-history-info">
+                <span class="dig-history-title">
+                  ${escapeHTML(album.collectionName || "Unknown album")}
+                </span>
+                <span class="dig-history-subtitle">
+                  ${escapeHTML(album.artistName || "Unknown artist")}
+                </span>
+              </span>
+            </button>
+
+            <button type="button"
+                    class="dig-history-remove"
+                    data-history-remove="album"
+                    data-history-id="${escapeHTML(id)}"
+                    aria-label="Remove album">
+              &times;
+            </button>
+          </div>
+        `;
+      }).join("")}
+    </section>
+  `;
+}
+    if (digTrackHistory.length) {
+  html += `
+    <section class="dig-history-section">
+      <div class="dig-history-heading">
+        <h3>Recently Sampled</h3>
+        <button type="button"
+                class="dig-history-clear"
+                data-history-clear="track">
+          Clear all
+        </button>
+      </div>
+
+      ${digTrackHistory.map(track => {
+        const id = String(track.id);
+        const artwork = safeURL(track.artwork);
+
+        return `
+          <div class="dig-history-row">
+            <button type="button"
+                    class="dig-history-item"
+                    data-history-track="${escapeHTML(id)}">
+
+              ${artwork ? `
+                <img class="dig-history-art"
+                     src="${escapeHTML(artwork)}"
+                     alt=""
+                     loading="lazy">
+              ` : `
+                <span class="dig-history-art"></span>
+              `}
+
+              <span class="dig-history-info">
+                <span class="dig-history-title">
+                  ${escapeHTML(track.title || "Unknown title")}
+                </span>
+                <span class="dig-history-subtitle">
+                  ${escapeHTML(track.artist || "Unknown artist")}
+                </span>
+              </span>
+
+              <svg class="dig-history-icon"
+                   width="20" height="20"
+                   viewBox="0 0 24 24"
+                   fill="currentColor"
+                   aria-hidden="true">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </button>
+
+            <button type="button"
+                    class="dig-history-remove"
+                    data-history-remove="track"
+                    data-history-id="${escapeHTML(id)}"
+                    aria-label="Remove sampled song">
+              &times;
+            </button>
+          </div>
+        `;
+      }).join("")}
+    </section>
+  `;
+}
+  container.innerHTML = html;
+}
 async function searchDigAlbums(query) {
   const { data, error } =
     await supabaseClient.functions.invoke("dig-search", {
@@ -2965,12 +3337,131 @@ return [...unique.values()].sort(
   (a, b) => relevance(b) - relevance(a)
 );
 }
+ $("digHistory").addEventListener("click", async e => {
+  const search = e.target.closest("[data-history-search]");
+  const album = e.target.closest("[data-history-album]");
+  const sampled = e.target.closest("[data-history-track]");
+const remove = e.target.closest("[data-history-remove]");
+const clear = e.target.closest("[data-history-clear]");
+
+if (clear) {
+  const type = clear.dataset.historyClear;
+
+  const labels = {
+    search: "recent searches",
+    album: "recently viewed albums",
+    track: "recently sampled songs"
+  };
+
+  if (!labels[type]) return;
+
+  if (!confirm(`Clear all ${labels[type]}?`)) return;
+
+  if (type === "search") {
+    digSearchHistory = [];
+    saveDigHistory("recs-dig-search-history", []);
+  }
+
+  if (type === "album") {
+    digAlbumHistory = [];
+   saveDigHistory("recs-dig-album-history", []);
+  }
+
+  if (type === "track") {
+    digTrackHistory = [];
+   saveDigHistory("recs-dig-track-history", []);
+  }
+
+  renderDigHistory();
+  return;
+}
+if (remove) {
+  const type = remove.dataset.historyRemove;
+  const id = remove.dataset.historyId;
+
+  if (type === "search") {
+    digSearchHistory = digSearchHistory.filter(
+      item => item !== id
+    );
+
+    saveDigHistory("recs-dig-search-history", digSearchHistory);
+  }
+
+  if (type === "album") {
+    digAlbumHistory = digAlbumHistory.filter(
+      item => String(item.collectionId) !== id
+    );
+
+    saveDigHistory("recs-dig-album-history", digAlbumHistory);
+  }
+
+  if (type === "track") {
+    digTrackHistory = digTrackHistory.filter(
+      item => String(item.id) !== id
+    );
+
+    saveDigHistory("recs-dig-track-history", digTrackHistory);
+  }
+
+  renderDigHistory();
+  return;
+}
+  if (search) {
+    $("digSearchInput").value = search.dataset.historySearch;
+    $("digSearchForm").requestSubmit();
+    return;
+  }
+
+  if (album) {
+    await openDigAlbum(album.dataset.historyAlbum);
+    return;
+  }
+
+  if (sampled) {
+    const id = sampled.dataset.historyTrack;
+
+    const track = digTrackHistory.find(
+      item => String(item.id) === id
+    );
+
+    if (!track || !safeURL(track.previewUrl)) return;
+
+    digTrackHistory.forEach(item => {
+      digTracks.set(String(item.id), item);
+    });
+
+    activeDigPlaybackQueue = digTrackHistory
+      .filter(item => safeURL(item.previewUrl))
+      .map(item => String(item.id));
+
+    if (playing === id) {
+      if (audio.paused) {
+        try {
+          await audio.play();
+        } catch {
+          alert("Preview unavailable.");
+        }
+      } else {
+        audio.pause();
+      }
+
+      render();
+      updateMiniPlayer();
+      return;
+    }
+
+    await playTrackById(id);
+    renderDigHistory();
+    return;
+  }
+});
   $("digSearchForm").addEventListener("submit", async e => {
   e.preventDefault();
 
   const query = $("digSearchInput").value.trim();
 
   if (!query) return;
+    addDigSearchHistory(query);
 
   const requestId = ++digSearchRequest;
 
@@ -3039,6 +3530,7 @@ $("digReset").addEventListener("click", () => {
 
   $("digView").classList.remove("has-results");
   $("digReset").hidden = true;
+  renderDigHistory();
 
   window.scrollTo({
     top: 0,
@@ -3184,11 +3676,17 @@ function renderDigAlbumTracks(tracks) {
 }
   async function openDigAlbum(id) {
   const album = digAlbums.find(
-    item => String(item.collectionId) === String(id)
-  );
+  item => String(item.collectionId) === String(id)
+) || digAlbumHistory.find(
+  item => String(item.collectionId) === String(id)
+);
 
   if (!album) return;
-
+addDigAlbumHistory(album);
+    $("digAlbumBack").textContent =
+  $("digView").classList.contains("has-results")
+    ? "← Back to Results"
+    : "← Back to Dig & Scan";
   selectedDigAlbum = album;
   digResultsScrollPosition = window.scrollY;
     const requestId = ++digAlbumRequest;
@@ -3323,6 +3821,7 @@ $("digResults").addEventListener("click", e => {
 
   $("digAlbumDetails").hidden = true;
   $("digView").classList.remove("album-open");
+    renderDigHistory();
 
   $("digAlbumHeader").innerHTML = "";
   $("digAlbumLinks").innerHTML = "";
