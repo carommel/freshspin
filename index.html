@@ -1996,13 +1996,19 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
     <p>Found a record? Scan the cover and discover what's inside.</p>
 
-    <button id="digScanButton" type="button" disabled>
+    <button id="digScanButton" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <path d="M3 6h4l2-3h6l2 3h4v15H3z" stroke-linejoin="round"/>
         <circle cx="12" cy="13" r="4"/>
       </svg>
       Scan a Record
     </button>
+    <input
+  id="digScanInput"
+  type="file"
+  accept="image/*"
+  hidden
+>
 
   </div>
 
@@ -3537,6 +3543,10 @@ if (remove) {
     renderDigHistory();
     return;
   }
+});
+  $("digScanButton").addEventListener("click", () => {
+  $("digScanInput").value = "";
+  $("digScanInput").click();
 });
   function updateDigSearchClear() {
   $("digSearchClear").hidden =
