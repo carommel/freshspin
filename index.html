@@ -1289,7 +1289,33 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 #digSearchInput::placeholder {
   color: #999;
 }
+#digSearchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
 
+#digSearchClear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: #c8a45d;
+  cursor: pointer;
+}
+
+#digSearchClear svg {
+  width: 18px;
+  height: 18px;
+}
+
+#digSearchClear[hidden] {
+  display: none;
+}
 #digSearchButton {
   width: 100%;
   background: #f4e9d4;
@@ -1997,9 +2023,22 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
         type="search"
         placeholder="Search an artist or album..."
         aria-label="Search an artist or album"
-        autocomplete="off"
+               autocomplete="off"
         required
       >
+
+      <button
+        id="digSearchClear"
+        type="button"
+        aria-label="Clear search"
+        hidden
+      >
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6L18 18M18 6L6 18"/>
+        </svg>
+      </button>
     </div>
 
     <button id="digSearchButton" type="submit">
@@ -3451,6 +3490,7 @@ if (remove) {
 }
   if (search) {
     $("digSearchInput").value = search.dataset.historySearch;
+    updateDigSearchClear();
     $("digSearchForm").requestSubmit();
     return;
   }
@@ -3497,6 +3537,21 @@ if (remove) {
     renderDigHistory();
     return;
   }
+});
+  function updateDigSearchClear() {
+  $("digSearchClear").hidden =
+    $("digSearchInput").value.length === 0;
+}
+
+$("digSearchInput").addEventListener("input", () => {
+  updateDigSearchClear();
+});
+
+$("digSearchClear").addEventListener("click", () => {
+  $("digSearchInput").value = "";
+  updateDigSearchClear();
+  $("digSearchInput").focus();
+  saveDigSession();
 });
   $("digSearchForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -3565,6 +3620,7 @@ $("digReset").addEventListener("click", () => {
   digAlbums = [];
 
   $("digSearchInput").value = "";
+  updateDigSearchClear();
   $("digResults").innerHTML = "";
   $("digStatus").textContent = "";
 
@@ -4052,6 +4108,7 @@ async function restoreDigSession() {
     setDigMode(true);
 
     $("digSearchInput").value = state.query || "";
+    updateDigSearchClear();
     digAlbums = Array.isArray(state.albums)
       ? state.albums
       : [];
