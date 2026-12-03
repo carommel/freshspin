@@ -1235,7 +1235,69 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   width: 20px;
   height: 20px;
 }
+#digScanIntro[hidden],
+#digScanPreview[hidden],
+#digScanInput[hidden] {
+  display: none;
+}
 
+#digScanPreview {
+  width: 100%;
+}
+
+#digScanImage {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin: 0 auto 20px;
+}
+  #digIdentifyButton {
+  display: block;
+  width: 100%;
+  background: #EADCC5;
+  color: #171717;
+  border: none;
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#digIdentifyButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+  .dig-scan-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+#digRetakeButton,
+#digScanCancel {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#digRetakeButton {
+  color: #c8a45d;
+  border: 1px solid #c8a45d;
+}
+
+#digScanCancel {
+  color: #FAF7F0;
+  border: 1px solid #555;
+}
 .dig-divider {
   display: flex;
   align-items: center;
@@ -1980,7 +2042,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   </div>
 
   <div class="dig-scan-card">
-
+<div id="digScanIntro">
     <svg class="dig-scan-art" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
       <path d="M25 5H5V25 M75 5H95V25 M5 75V95H25 M95 75V75" stroke-width="3" stroke-linecap="round"/>
       <path d="M95 75V95H75" stroke-width="3" stroke-linecap="round"/>
@@ -2003,13 +2065,33 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
       </svg>
       Scan a Record
     </button>
+  </div>
     <input
   id="digScanInput"
   type="file"
   accept="image/*"
   hidden
 >
+<div id="digScanPreview" hidden>
+  <h3>Review your photo</h3>
+  <p>Make sure the album cover is clearly visible.</p>
 
+  <img id="digScanImage" alt="Selected album cover">
+
+  <button id="digIdentifyButton" type="button" disabled>
+    Identify Record
+  </button>
+
+  <div class="dig-scan-actions">
+    <button id="digRetakeButton" type="button">
+      Retake
+    </button>
+
+    <button id="digScanCancel" type="button">
+      Cancel
+    </button>
+  </div>
+</div>
   </div>
 
   <div class="dig-divider">
@@ -3057,7 +3139,11 @@ $("genre").onchange = () => {
   $("genreToggle").setAttribute("aria-expanded", "false");
   $("genreOptions").hidden = true;
 }
+    
   function setDigMode(open) {
+    if (!open) {
+    resetDigScan();
+  }
   $("musicView").hidden = open;
   $("digView").hidden = !open;
 
@@ -3548,6 +3634,69 @@ if (remove) {
   $("digScanInput").value = "";
   $("digScanInput").click();
 });
+  let digScanFile = null;
+let digScanPreviewURL = null;
+
+$("digScanInput").addEventListener("change", () => {
+  const file = $("digScanInput").files[0];
+
+  if (!file) return;
+
+  if (digScanPreviewURL) {
+    URL.revokeObjectURL(digScanPreviewURL);
+  }
+
+  digScanFile = file;
+  digScanPreviewURL = URL.createObjectURL(file);
+
+  $("digScanImage").src = digScanPreviewURL;
+  $("digScanIntro").hidden = true;
+  $("digScanPreview").hidden = false;
+});
+  $("digRetakeButton").addEventListener("click", () => {
+  $("digScanInput").value = "";
+  $("digScanInput").click();
+});
+  function resetDigScan() {
+  if (digScanPreviewURL) {
+    URL.revokeObjectURL(digScanPreviewURL);
+  }
+
+  digScanFile = null;
+  digScanPreviewURL = null;
+
+  $("digScanInput").value = "";
+  $("digScanImage").removeAttribute("src");
+  $("digScanPreview").hidden = true;
+  $("digScanIntro").hidden = false;
+  $("digIdentifyButton").disabled = true;
+}
+
+$("digScanCancel").addEventListener("click", () => {
+  resetDigScan();
+});
+  function resetDigScan() {
+  if (digScanPreviewURL) {
+    URL.revokeObjectURL(digScanPreviewURL);
+  }
+
+  digScanFile = null;
+  digScanPreviewURL = null;
+
+  $("digScanInput").value = "";
+  $("digScanImage").removeAttribute("src");
+  $("digScanPreview").hidden = true;
+  $("digScanIntro").hidden = false;
+  $("digIdentifyButton").disabled = true;
+}
+
+$("digScanCancel").addEventListener("click", () => {
+  resetDigScan();
+});
+  $("digScanImage").addEventListener("error", () => {
+  resetDigScan();
+  alert("Unable to open this image. Please try another photo.");
+});
   function updateDigSearchClear() {
   $("digSearchClear").hidden =
     $("digSearchInput").value.length === 0;
@@ -3626,6 +3775,7 @@ console.error("Dig Mode search:", error);
 });
 
 $("digReset").addEventListener("click", () => {
+    resetDigScan();
   digSearchRequest++;
   digAlbums = [];
 
