@@ -1254,6 +1254,18 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   border-radius: 8px;
   margin: 0 auto 20px;
 }
+  #digScanStatus {
+  color: #c8a45d;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  margin: 0 0 14px;
+}
+
+#digScanStatus[hidden] {
+  display: none;
+}
   #digIdentifyButton {
   display: block;
   width: 100%;
@@ -2077,7 +2089,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   <p>Make sure the album cover is clearly visible.</p>
 
   <img id="digScanImage" alt="Selected album cover">
-
+<div id="digScanStatus" role="status" aria-live="polite" hidden></div>
   <button id="digIdentifyButton" type="button" disabled>
     Identify Record
   </button>
@@ -3636,12 +3648,66 @@ if (remove) {
 });
   let digScanFile = null;
 let digScanPreviewURL = null;
+  let digScanCompressedFile = null;
+let digScanRequest = 0;
+const DIG_SCAN_MAX_DIMENSION = 1280;
+const DIG_SCAN_JPEG_QUALITY = 0.85;
+const DIG_SCAN_MAX_FILE_SIZE = 25 * 1024 * 1024;
+  async function compressDigScanImage(file) {
+  const imageURL = URL.createObjectURL(file);
 
-$("digScanInput").addEventListener("change", () => {
+  try {
+    const image = new Image();
+    image.src = imageURL;
+    await image.decode();
+
+    const scale = Math.min(
+      1,
+      DIG_SCAN_MAX_DIMENSION /
+        Math.max(image.naturalWidth, image.naturalHeight)
+    );
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+      throw new Error("Image processing unavailable.");
+    }
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        blob => {
+          if (blob) {
+            resolve(blob);
+          } else {
+            reject(new Error("Image compression failed."));
+          }
+        },
+        "image/jpeg",
+        DIG_SCAN_JPEG_QUALITY
+      );
+    });
+  } finally {
+    URL.revokeObjectURL(imageURL);
+  }
+}$("digScanInput").addEventListener("change", async () => {
   const file = $("digScanInput").files[0];
 
   if (!file) return;
-
+  if (file.size > DIG_SCAN_MAX_FILE_SIZE) {
+    alert("This photo is too large. Please select an image under 25 MB.");
+    $("digScanInput").value = "";
+    return;
+  }
   if (digScanPreviewURL) {
     URL.revokeObjectURL(digScanPreviewURL);
   }
@@ -3652,12 +3718,37 @@ $("digScanInput").addEventListener("change", () => {
   $("digScanImage").src = digScanPreviewURL;
   $("digScanIntro").hidden = true;
   $("digScanPreview").hidden = false;
+      const requestId = ++digScanRequest;
+  digScanCompressedFile = null;
+  $("digScanStatus").textContent = "Preparing your photo...";
+  $("digScanStatus").hidden = false;
+  $("digIdentifyButton").disabled = true;
+  try {
+    const compressed = await compressDigScanImage(file);
+
+    if (requestId !== digScanRequest) return;
+
+    digScanCompressedFile = compressed;
+    $("digScanStatus").textContent = "";
+    $("digScanStatus").hidden = true;
+    console.log("Original image:", file.size, "bytes");
+    console.log("Compressed image:", compressed.size, "bytes");
+
+  } catch (error) {
+    if (requestId !== digScanRequest) return;
+
+    console.error("Image compression failed:", error);
+    resetDigScan();
+    alert("Unable to process this photo. Please try another image.");
+  }
 });
   $("digRetakeButton").addEventListener("click", () => {
   $("digScanInput").value = "";
   $("digScanInput").click();
 });
   function resetDigScan() {
+      digScanRequest++;
+  digScanCompressedFile = null;
   if (digScanPreviewURL) {
     URL.revokeObjectURL(digScanPreviewURL);
   }
@@ -3670,6 +3761,8 @@ $("digScanInput").addEventListener("change", () => {
   $("digScanPreview").hidden = true;
   $("digScanIntro").hidden = false;
   $("digIdentifyButton").disabled = true;
+      $("digScanStatus").textContent = "";
+  $("digScanStatus").hidden = true;
 }
 
 $("digScanCancel").addEventListener("click", () => {
