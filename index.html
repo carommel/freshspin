@@ -2339,7 +2339,38 @@ function safeURL(s) {
     return "";
   }
 }
+function safeMusicPlatformURL(value, platform) {
+  if (typeof value !== "string" || !value.trim()) {
+    return "";
+  }
 
+  const allowedHosts = {
+    apple: "music.apple.com",
+    spotify: "open.spotify.com"
+  };
+
+  const expectedHost = allowedHosts[platform];
+
+  if (!expectedHost) return "";
+
+  try {
+    const url = new URL(value);
+
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== expectedHost ||
+      url.username ||
+      url.password ||
+      url.port
+    ) {
+      return "";
+    }
+
+    return url.href;
+  } catch {
+    return "";
+  }
+}
 function stop() {
   audio.pause();
   audio.removeAttribute("src");
@@ -3415,7 +3446,7 @@ if (digSearchHistory.length) {
   html += `
     <section class="dig-history-section">
       <div class="dig-history-heading">
-        <h3>Recently Sampled Tracks</h3>>
+       <h3>Recently Sampled Tracks</h3>
         <button type="button"
                 class="dig-history-clear"
                 data-history-clear="track">
@@ -4045,7 +4076,10 @@ addDigAlbumHistory(album);
 
   const title = album.collectionName || "Unknown album";
   const artist = album.artistName || "Unknown artist";
-  const year = (album.releaseDate || "").slice(0, 4);
+  const year =
+  typeof album.releaseDate === "string"
+    ? album.releaseDate.slice(0, 4)
+    : "";
   const genre = album.primaryGenreName || "";
 
   const trackCount = album.trackCount
@@ -4053,9 +4087,10 @@ addDigAlbumHistory(album);
     : "";
 
   const artwork = safeURL(
-    (album.artworkUrl100 || "")
-      .replace("100x100bb", "600x600bb")
-  );
+  typeof album.artworkUrl100 === "string"
+    ? album.artworkUrl100.replace("100x100bb", "600x600bb")
+    : ""
+);
 
   const metadata = [year, genre, trackCount]
     .filter(Boolean)
@@ -4082,11 +4117,30 @@ addDigAlbumHistory(album);
     </div>
   `;
 
- const appleUrl = safeURL(album.collectionViewUrl);
+const appleUrl = safeMusicPlatformURL(
+  album.collectionViewUrl,
+  "apple"
+);
 
-const spotifyUrl =
+const spotifyFallback =
   "https://open.spotify.com/search/" +
   encodeURIComponent(`${artist} ${title}`);
+
+const spotifyUrl =
+  safeMusicPlatformURL(album.spotifyUrl, "spotify") ||
+  safeMusicPlatformURL(spotifyFallback, "spotify");
+
+const appleLinkLabel =
+  appleUrl &&
+  new URL(appleUrl).pathname.startsWith("/ca/search")
+    ? "Search Apple Music"
+    : "Apple Music";
+
+const spotifyLinkLabel =
+  spotifyUrl &&
+  new URL(spotifyUrl).pathname.startsWith("/search/")
+    ? "Search Spotify"
+    : "Spotify";
 
 $("digAlbumLinks").innerHTML = `
   ${appleUrl ? `
@@ -4102,31 +4156,33 @@ $("digAlbumLinks").innerHTML = `
         <path d="M9 3v12.5a4 4 0 1 0 2 3.5V8l9-2v7.5a4 4 0 1 0 2 3.5V0z"/>
       </svg>
 
-      Apple Music
+      ${appleLinkLabel}
     </a>
   ` : ""}
 
-  <a class="dig-detail-link"
-     href="${escapeHTML(spotifyUrl)}"
-     target="_blank"
-     rel="noopener noreferrer">
+  ${spotifyUrl ? `
+    <a class="dig-detail-link"
+       href="${escapeHTML(spotifyUrl)}"
+       target="_blank"
+       rel="noopener noreferrer">
 
-    <svg width="17" height="17"
-         viewBox="0 0 24 24"
-         aria-hidden="true">
-      <circle cx="12" cy="12" r="11"
-              fill="#1ED760"/>
-      <path d="M5 9Q12 6 19 10
-               M6 13Q12 10 18 14
-               M7 16Q12 14 16 17"
-            fill="none"
-            stroke="#171717"
-            stroke-width="1.7"
-            stroke-linecap="round"/>
-    </svg>
+      <svg width="17" height="17"
+           viewBox="0 0 24 24"
+           aria-hidden="true">
+        <circle cx="12" cy="12" r="11"
+                fill="#1ED760"/>
+        <path d="M5 9Q12 6 19 10
+                 M6 13Q12 10 18 14
+                 M7 16Q12 14 16 17"
+              fill="none"
+              stroke="#171717"
+              stroke-width="1.7"
+              stroke-linecap="round"/>
+      </svg>
 
-    Spotify
-  </a>
+      ${spotifyLinkLabel}
+    </a>
+  ` : ""}
 `;
   $("digAlbumTracks").innerHTML = "";
   $("digAlbumTrackStatus").textContent = "";
@@ -4201,14 +4257,16 @@ $("digAlbumBack").addEventListener("click", () => {
     const id = String(album.collectionId);
     const title = album.collectionName || "Unknown album";
     const artist = album.artistName || "Unknown artist";
-    const year = (album.releaseDate || "").slice(0, 4);
+    const year =
+  typeof album.releaseDate === "string"
+    ? album.releaseDate.slice(0, 4)
+    : "";
 
     const artwork = safeURL(
-      (album.artworkUrl100 || "").replace(
-        "100x100bb",
-        "600x600bb"
-      )
-    );
+  typeof album.artworkUrl100 === "string"
+    ? album.artworkUrl100.replace("100x100bb", "600x600bb")
+    : ""
+);
 
     return `
       <button
