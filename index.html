@@ -3532,8 +3532,12 @@ async function searchDigAlbums(query) {
     }
   });
 
- const normalize = value =>
-  String(value || "").toLowerCase().trim();
+const normalize = value =>
+  String(value || "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 
 const term = normalize(query);
 
@@ -3541,8 +3545,24 @@ function relevance(album) {
   const artist = normalize(album.artistName);
   const title = normalize(album.collectionName);
 
-  if (artist === term) return 100;
-  if (title === term) return 100;
+  const artistTitle = `${artist} ${title}`.trim();
+  const titleArtist = `${title} ${artist}`.trim();
+
+  if (!term) return 0;
+
+  // Exact combined artist and album matches.
+  if (artistTitle === term) return 200;
+  if (titleArtist === term) return 200;
+
+  // Exact individual matches.
+  if (artist === term) return 150;
+  if (title === term) return 140;
+
+  // Combined partial matches.
+  if (artistTitle.startsWith(term)) return 130;
+  if (titleArtist.startsWith(term)) return 125;
+
+  // Individual partial matches.
   if (artist.startsWith(term)) return 80;
   if (title.startsWith(term)) return 70;
   if (artist.includes(term)) return 60;
