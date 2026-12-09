@@ -3554,9 +3554,9 @@ function relevance(album) {
   if (artistTitle === term) return 200;
   if (titleArtist === term) return 200;
 
-  // Exact individual matches.
-  if (artist === term) return 150;
-  if (title === term) return 140;
+ // Exact individual matches.
+if (artist === term) return 150;
+if (title === term) return 150;
 
   // Combined partial matches.
   if (artistTitle.startsWith(term)) return 130;
