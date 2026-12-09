@@ -2198,14 +2198,6 @@ async function initializeLikesUser() {
   
 if (session) {
   console.log("Existing Likes session restored");
-
-  if (
-    new URLSearchParams(window.location.search)
-      .get("scan-test") === "1"
-  ) {
-    alert("Tester User ID: " + session.user.id);
-  }
-
   await loadLikedSongs();
   return;
 }
