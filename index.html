@@ -3400,9 +3400,10 @@ if (digSearchHistory.length) {
       ${digAlbumHistory.map(album => {
         const id = String(album.collectionId);
         const artwork = safeURL(
-          (album.artworkUrl100 || "")
-            .replace("100x100bb", "600x600bb")
-        );
+  typeof album.artworkUrl100 === "string"
+    ? album.artworkUrl100.replace("100x100bb", "600x600bb")
+    : ""
+);
 
         return `
           <div class="dig-history-row">
