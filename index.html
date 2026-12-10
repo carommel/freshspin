@@ -2082,6 +2082,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   id="digScanInput"
   type="file"
   accept="image/*"
+  capture="environment"
   hidden
 >
 <div id="digScanPreview" hidden>
@@ -3705,6 +3706,64 @@ let digScanRequest = 0;
 const DIG_SCAN_MAX_DIMENSION = 1280;
 const DIG_SCAN_JPEG_QUALITY = 0.85;
 const DIG_SCAN_MAX_FILE_SIZE = 25 * 1024 * 1024;
+  const DIG_SCAN_MAX_UPLOAD_SIZE = 2 * 1024 * 1024;
+
+function digScanFileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(reader.result);
+
+    reader.onerror = () => {
+      reject(new Error("Unable to read the photo."));
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
+  async function identifyDigScanImage(file) {
+  if (!file || file.type !== "image/jpeg") {
+    throw new Error("Please select a valid photo.");
+  }
+
+  if (file.size > DIG_SCAN_MAX_UPLOAD_SIZE) {
+    throw new Error("Photo is too large. Please try another photo.");
+  }
+
+  const { data: { session }, error } =
+    await supabaseClient.auth.getSession();
+
+  if (error || !session?.access_token) {
+    throw new Error("Session unavailable. Please refresh and try again.");
+  }
+
+  const image = await digScanFileToDataURL(file);
+
+  const response = await fetch(
+    `${SUPABASE_URL}/functions/v1/dig-scan`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ image }),
+      signal: AbortSignal.timeout(90000)
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Unable to identify record.");
+  }
+
+  if (!data.success || !data.result) {
+    throw new Error("No recognition result received.");
+  }
+
+  return data.result;
+}
   async function compressDigScanImage(file) {
   const imageURL = URL.createObjectURL(file);
 
@@ -3775,12 +3834,14 @@ const DIG_SCAN_MAX_FILE_SIZE = 25 * 1024 * 1024;
   $("digScanStatus").textContent = "Preparing your photo...";
   $("digScanStatus").hidden = false;
   $("digIdentifyButton").disabled = true;
+    $("digIdentifyButton").textContent = "Identify Record";
   try {
     const compressed = await compressDigScanImage(file);
 
     if (requestId !== digScanRequest) return;
 
     digScanCompressedFile = compressed;
+    $("digIdentifyButton").disabled = false;
     $("digScanStatus").textContent = "";
     $("digScanStatus").hidden = true;
     console.log("Original image:", file.size, "bytes");
@@ -3792,6 +3853,45 @@ const DIG_SCAN_MAX_FILE_SIZE = 25 * 1024 * 1024;
     console.error("Image compression failed:", error);
     resetDigScan();
     alert("Unable to process this photo. Please try another image.");
+  }
+});
+  $("digIdentifyButton").addEventListener("click", async () => {
+  if (!digScanCompressedFile) return;
+
+  const requestId = ++digScanRequest;
+  const file = digScanCompressedFile;
+
+  $("digIdentifyButton").disabled = true;
+  $("digIdentifyButton").textContent = "Identifying...";
+  $("digScanStatus").hidden = false;
+  $("digScanStatus").textContent = "Identifying your record...";
+
+  try {
+    const result = await identifyDigScanImage(file);
+
+    if (requestId !== digScanRequest) return;
+
+    if (result.status === "identified") {
+      $("digScanStatus").textContent =
+        `${result.artist} — ${result.album} (${result.confidence} confidence)`;
+    } else {
+      $("digScanStatus").textContent =
+        "Unable to confidently identify this record. Try a clearer photo.";
+    }
+
+  } catch (error) {
+    if (requestId !== digScanRequest) return;
+
+    $("digScanStatus").textContent =
+      error.name === "TimeoutError"
+        ? "Recognition timed out. Please try again later."
+        : error.message || "Unable to identify record.";
+
+  } finally {
+    if (requestId === digScanRequest) {
+      $("digIdentifyButton").disabled = false;
+      $("digIdentifyButton").textContent = "Identify Record";
+    }
   }
 });
   $("digRetakeButton").addEventListener("click", () => {
@@ -3813,6 +3913,7 @@ const DIG_SCAN_MAX_FILE_SIZE = 25 * 1024 * 1024;
   $("digScanPreview").hidden = true;
   $("digScanIntro").hidden = false;
   $("digIdentifyButton").disabled = true;
+    $("digIdentifyButton").textContent = "Identify Record";
       $("digScanStatus").textContent = "";
   $("digScanStatus").hidden = true;
 }
