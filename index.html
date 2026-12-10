@@ -3873,6 +3873,8 @@ function digScanFileToDataURL(file) {
     if (result.status === "identified") {
       $("digScanStatus").textContent =
         `${result.artist} — ${result.album} (${result.confidence} confidence)`;
+      $("digSearchInput").value = `${result.artist} ${result.album}`;
+$("digSearchForm").requestSubmit();
     } else {
       $("digScanStatus").textContent =
         "Unable to confidently identify this record. Try a clearer photo.";
