@@ -3736,8 +3736,6 @@ function digScanFileToDataURL(file) {
   if (error || !session?.access_token) {
     throw new Error("Session unavailable. Please refresh and try again.");
   }
-alert("Dig Scan account ID: " + session.user.id);
-throw new Error("Account verification only. No scan submitted.");
   const image = await digScanFileToDataURL(file);
 
   const response = await fetch(
