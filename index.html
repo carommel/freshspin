@@ -3508,6 +3508,31 @@ if (digSearchHistory.length) {
 }
   container.innerHTML = html;
 }
+  function isDigScanAlbumMatch(album, scanMatch) {
+  const normalize = value =>
+    String(value || "")
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+
+  const expectedArtist = normalize(scanMatch.artist);
+  const expectedAlbum = normalize(scanMatch.album);
+
+  const actualArtist = normalize(album.artistName);
+  const actualAlbum = normalize(album.collectionName);
+
+  if (!expectedArtist || !expectedAlbum) return false;
+
+  const artistMatches = actualArtist === expectedArtist;
+
+  const albumMatches =
+    actualAlbum === expectedAlbum ||
+    actualAlbum.startsWith(expectedAlbum + " ");
+
+  return artistMatches && albumMatches;
+}
 async function searchDigAlbums(query) {
   const { data, error } =
     await supabaseClient.functions.invoke("dig-search", {
@@ -3703,6 +3728,7 @@ if (remove) {
 let digScanPreviewURL = null;
   let digScanCompressedFile = null;
 let digScanRequest = 0;
+  let pendingDigScanSearch = null;
 const DIG_SCAN_MAX_DIMENSION = 1280;
 const DIG_SCAN_JPEG_QUALITY = 0.85;
 const DIG_SCAN_MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -3873,7 +3899,13 @@ function digScanFileToDataURL(file) {
     if (result.status === "identified") {
       $("digScanStatus").textContent =
         `${result.artist} — ${result.album} (${result.confidence} confidence)`;
-      $("digSearchInput").value = `${result.artist} ${result.album}`;
+      pendingDigScanSearch = {
+  artist: result.artist,
+  album: result.album,
+  confidence: result.confidence
+};
+
+$("digSearchInput").value = `${result.artist} ${result.album}`;
 $("digSearchForm").requestSubmit();
     } else {
       $("digScanStatus").textContent =
@@ -3963,7 +3995,8 @@ $("digSearchClear").addEventListener("click", () => {
   e.preventDefault();
 
   const query = $("digSearchInput").value.trim();
-
+const scanMatch = pendingDigScanSearch;
+pendingDigScanSearch = null;
   if (!query) return;
     addDigSearchHistory(query);
 
@@ -3981,23 +4014,92 @@ $("digSearchClear").addEventListener("click", () => {
   digAlbums = [];
 
   try {
-    const albums = await searchDigAlbums(query);
+   let albums = await searchDigAlbums(query);
+let fallbackSearchFailed = false;
+if (requestId !== digSearchRequest) return;
 
-    if (requestId !== digSearchRequest) return;
+if (scanMatch) {
+  const collected = new Map();
 
-    digAlbums = albums;
+  const collectAlbums = results => {
+    results.forEach(album => {
+      collected.set(String(album.collectionId), album);
+    });
+  };
 
-    if (!digAlbums.length) {
-      $("digStatus").textContent =
-        "No albums found. Try another artist or album name.";
-      return;
-    }
+  collectAlbums(albums);
 
-   $("digStatus").textContent = digAlbums.length
-  ? ""
-  : "No albums found.";
+  const hasMatch = () =>
+    [...collected.values()].some(album =>
+      isDigScanAlbumMatch(album, scanMatch)
+    );
 
-    renderDigAlbums();
+  if (!hasMatch()) {
+    $("digStatus").textContent =
+      "Looking for another album edition...";
+
+   try {
+  const titleResults = await searchDigAlbums(scanMatch.album);
+
+  if (requestId !== digSearchRequest) return;
+
+  collectAlbums(titleResults);
+} catch (error) {
+  if (requestId !== digSearchRequest) return;
+fallbackSearchFailed = true;
+  console.warn("Dig Scan title fallback:", error);
+}
+  }
+
+  if (!hasMatch()) {
+    $("digStatus").textContent =
+      "Searching for other releases by this artist...";
+
+    try {
+  const artistResults = await searchDigAlbums(scanMatch.artist);
+
+  if (requestId !== digSearchRequest) return;
+
+  collectAlbums(artistResults);
+} catch (error) {
+  if (requestId !== digSearchRequest) return;
+fallbackSearchFailed = true;
+  console.warn("Dig Scan artist fallback:", error);
+}
+  }
+
+  albums = [...collected.values()].sort(
+    (a, b) =>
+      Number(isDigScanAlbumMatch(b, scanMatch)) -
+      Number(isDigScanAlbumMatch(a, scanMatch))
+  );
+}
+
+digAlbums = albums;
+
+   if (!digAlbums.length) {
+  $("digStatus").textContent = scanMatch
+    ? fallbackSearchFailed
+      ? `Identified: ${scanMatch.artist} — ${scanMatch.album}. Album search could not be completed. Please try again.`
+      : `Identified: ${scanMatch.artist} — ${scanMatch.album}. This album could not be found in our music catalogue.`
+    : "No albums found. Try another artist or album name.";
+
+  return;
+}
+
+if (scanMatch) {
+  const matched = digAlbums.some(album =>
+    isDigScanAlbumMatch(album, scanMatch)
+  );
+
+  $("digStatus").textContent = matched
+    ? `Identified: ${scanMatch.artist} — ${scanMatch.album}`
+    : fallbackSearchFailed
+      ? `Identified: ${scanMatch.artist} — ${scanMatch.album}. Search incomplete. Showing available results below.`
+      : `Identified: ${scanMatch.artist} — ${scanMatch.album}. Exact album not found. Showing alternative search results below.`;
+} else {
+  $("digStatus").textContent = "";
+}
 saveDigSession();
     if (!$("digView").hidden) {
       window.scrollTo({
@@ -4009,8 +4111,9 @@ saveDigSession();
   } catch (error) {
     if (requestId !== digSearchRequest) return;
 
- $("digStatus").textContent =
-  "Unable to search right now. Please try again.";
+$("digStatus").textContent = scanMatch
+  ? `Identified: ${scanMatch.artist} — ${scanMatch.album}. Unable to retrieve album results right now. Please try searching manually.`
+  : "Unable to search right now. Please try again.";
 console.error("Dig Mode search:", error);
 
   } finally {
