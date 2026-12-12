@@ -4103,9 +4103,10 @@ signal.throwIfAborted();
         DIG_SCAN_JPEG_QUALITY
       );
     });
-  } finally {
+    } finally {
     URL.revokeObjectURL(imageURL);
   }
+}
 async function prepareDigScanPhoto(file) {
   if (!file) return;
   if (file.size > DIG_SCAN_MAX_FILE_SIZE) {
