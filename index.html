@@ -1186,7 +1186,60 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   font-size: 13px;
   margin: 8px 0 0;
 }
+.dig-scan-result {
+  margin: 16px 0;
+  padding: 18px;
+  background: #111;
+  border: 1px solid #333;
+  border-radius: 12px;
+  text-align: left;
+}
 
+.dig-scan-result[hidden] {
+  display: none;
+}
+
+.dig-scan-result-label {
+  color: #B89A50;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  margin-bottom: 12px;
+}
+
+.dig-scan-result-album {
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dig-scan-result-artist {
+  color: #ccc;
+  font-size: 15px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.dig-scan-result-confidence {
+  color: #B89A50;
+  font-size: 12px;
+  margin-top: 12px;
+}
+
+.dig-scan-result-match {
+  color: #ccc;
+  font-size: 12px;
+  line-height: 1.5;
+  border-top: 1px solid #333;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.dig-scan-result-match:empty {
+  display: none;
+}
 .dig-scan-card {
   background: #171717;
   border: 1px solid #c8a45d;
@@ -2091,6 +2144,23 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
   <img id="digScanImage" alt="Selected album cover">
 <div id="digScanStatus" role="status" aria-live="polite" hidden></div>
+  <div id="digScanResult" class="dig-scan-result" hidden>
+  <div class="dig-scan-result-label">
+    RECORD IDENTIFIED
+  </div>
+
+  <div id="digScanResultAlbum"
+       class="dig-scan-result-album"></div>
+
+  <div id="digScanResultArtist"
+       class="dig-scan-result-artist"></div>
+
+  <div id="digScanResultConfidence"
+       class="dig-scan-result-confidence"></div>
+
+  <div id="digScanResultMatch"
+       class="dig-scan-result-match"></div>
+</div>
   <button id="digIdentifyButton" type="button" disabled>
     Identify Record
   </button>
@@ -3508,6 +3578,18 @@ if (digSearchHistory.length) {
 }
   container.innerHTML = html;
 }
+  function updateDigScanResultMatch(message, scanMatch) {
+  if ($("digScanResult").hidden || !scanMatch) return;
+
+  if (
+    $("digScanResultAlbum").textContent !== scanMatch.album ||
+    $("digScanResultArtist").textContent !== scanMatch.artist
+  ) {
+    return;
+  }
+
+  $("digScanResultMatch").textContent = message;
+}
   function isDigScanAlbumMatch(album, scanMatch) {
   const normalize = value =>
     String(value || "")
@@ -3844,6 +3926,7 @@ function digScanFileToDataURL(file) {
     $("digScanInput").value = "";
     return;
   }
+    resetDigScanResult();
   if (digScanPreviewURL) {
     URL.revokeObjectURL(digScanPreviewURL);
   }
@@ -3882,7 +3965,7 @@ function digScanFileToDataURL(file) {
 });
   $("digIdentifyButton").addEventListener("click", async () => {
   if (!digScanCompressedFile) return;
-
+resetDigScanResult();
   const requestId = ++digScanRequest;
   const file = digScanCompressedFile;
 
@@ -3897,8 +3980,9 @@ function digScanFileToDataURL(file) {
     if (requestId !== digScanRequest) return;
 
     if (result.status === "identified") {
-      $("digScanStatus").textContent =
-        `${result.artist} — ${result.album} (${result.confidence} confidence)`;
+      showDigScanResult(result);
+      $("digScanStatus").textContent = "";
+$("digScanStatus").hidden = true;
       pendingDigScanSearch = {
   artist: result.artist,
   album: result.album,
@@ -3931,7 +4015,34 @@ $("digSearchForm").requestSubmit();
   $("digScanInput").value = "";
   $("digScanInput").click();
 });
+  function showDigScanResult(result) {
+  $("digScanResultAlbum").textContent = result.album;
+  $("digScanResultArtist").textContent = result.artist;
+
+  const confidenceLabels = {
+    high: "High recognition confidence",
+    medium: "Medium recognition confidence",
+    low: "Low recognition confidence"
+  };
+
+  $("digScanResultConfidence").textContent =
+    confidenceLabels[result.confidence] ||
+    "Recognition confidence unavailable";
+
+  $("digScanResultMatch").textContent =
+    "Searching music catalogue...";
+
+  $("digScanResult").hidden = false;
+}
+  function resetDigScanResult() {
+  $("digScanResult").hidden = true;
+  $("digScanResultAlbum").textContent = "";
+  $("digScanResultArtist").textContent = "";
+  $("digScanResultConfidence").textContent = "";
+  $("digScanResultMatch").textContent = "";
+}
   function resetDigScan() {
+      resetDigScanResult();
       digScanRequest++;
   digScanCompressedFile = null;
   if (digScanPreviewURL) {
@@ -4078,6 +4189,12 @@ fallbackSearchFailed = true;
 digAlbums = albums;
 
    if (!digAlbums.length) {
+       updateDigScanResultMatch(
+    fallbackSearchFailed
+      ? "Unable to complete catalogue search. Please try again."
+      : "Identified album not found in the music catalogue.",
+    scanMatch
+  );
   $("digStatus").textContent = scanMatch
     ? fallbackSearchFailed
       ? `Identified: ${scanMatch.artist} — ${scanMatch.album}. Album search could not be completed. Please try again.`
@@ -4091,7 +4208,14 @@ if (scanMatch) {
   const matched = digAlbums.some(album =>
     isDigScanAlbumMatch(album, scanMatch)
   );
-
+  updateDigScanResultMatch(
+    matched
+      ? "Matching album found."
+      : fallbackSearchFailed
+        ? "Catalogue search incomplete. Alternative results available."
+        : "Exact album not found. Alternative results available.",
+    scanMatch
+  );
   $("digStatus").textContent = matched
     ? `Identified: ${scanMatch.artist} — ${scanMatch.album}`
     : fallbackSearchFailed
@@ -4112,6 +4236,10 @@ saveDigSession();
 
   } catch (error) {
     if (requestId !== digSearchRequest) return;
+      updateDigScanResultMatch(
+    "Unable to complete catalogue search. Please try again.",
+    scanMatch
+  );
 
 $("digStatus").textContent = scanMatch
   ? `Identified: ${scanMatch.artist} — ${scanMatch.album}. Unable to retrieve album results right now. Please try searching manually.`
