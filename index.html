@@ -1622,10 +1622,26 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 }
 
 .dig-album-art {
+  position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
   background: #252525;
   overflow: hidden;
+}
+
+.dig-album-match-label {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  background: #c8a45d;
+  color: #171717;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  pointer-events: none;
 }
 
 .dig-album-art img {
@@ -3611,9 +3627,16 @@ if (digSearchHistory.length) {
 
   const artistMatches = actualArtist === expectedArtist;
 
-  const albumMatches =
-    actualAlbum === expectedAlbum ||
-    actualAlbum.startsWith(expectedAlbum + " ");
+  const editionSuffix = actualAlbum.startsWith(expectedAlbum + " ")
+  ? actualAlbum.slice(expectedAlbum.length).trim()
+  : "";
+
+const recognizedEdition =
+  /^(?:(?:\d{4}|\d+(?:st|nd|rd|th)) )?(?:deluxe|expanded|remastered|remaster|anniversary|special edition|collector s edition|bonus track|explicit|clean|xx)(?: |$)/.test(editionSuffix);
+
+const albumMatches =
+  actualAlbum === expectedAlbum ||
+  recognizedEdition;
 
   return artistMatches && albumMatches;
 }
@@ -3813,6 +3836,7 @@ let digScanPreviewURL = null;
   let digScanCompressedFile = null;
 let digScanRequest = 0;
   let pendingDigScanSearch = null;
+  let activeDigScanMatch = null;
 const DIG_SCAN_MAX_DIMENSION = 1280;
 const DIG_SCAN_JPEG_QUALITY = 0.85;
 const DIG_SCAN_MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -4045,6 +4069,8 @@ $("digSearchForm").requestSubmit();
 }
   function resetDigScan() {
       resetDigScanResult();
+      activeDigScanMatch = null;
+  pendingDigScanSearch = null;
       digScanRequest++;
   digScanCompressedFile = null;
   if (digScanPreviewURL) {
@@ -4111,6 +4137,10 @@ $("digSearchClear").addEventListener("click", () => {
 const scanMatch = pendingDigScanSearch;
 pendingDigScanSearch = null;
   if (!query) return;
+    activeDigScanMatch = scanMatch;
+    if (!scanMatch) {
+  resetDigScanResult();
+}
     addDigSearchHistory(query);
 
   const requestId = ++digSearchRequest;
@@ -4615,6 +4645,9 @@ $("digAlbumBack").addEventListener("click", () => {
     const id = String(album.collectionId);
     const title = album.collectionName || "Unknown album";
     const artist = album.artistName || "Unknown artist";
+    const isMatchingAlbum =
+  activeDigScanMatch !== null &&
+  isDigScanAlbumMatch(album, activeDigScanMatch);
     const year =
   typeof album.releaseDate === "string"
     ? album.releaseDate.slice(0, 4)
@@ -4634,6 +4667,11 @@ $("digAlbumBack").addEventListener("click", () => {
         aria-label="View ${escapeHTML(title)}"
       >
         <div class="dig-album-art">
+        ${isMatchingAlbum ? `
+  <span class="dig-album-match-label">
+    MATCHING ALBUM
+  </span>
+` : ""}
           ${artwork ? `
             <img
               src="${escapeHTML(artwork)}"
