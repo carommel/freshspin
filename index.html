@@ -1198,7 +1198,9 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 .dig-scan-result[hidden] {
   display: none;
 }
-
+#digView.album-open #digScanResult {
+  display: none;
+}
 .dig-scan-result-label {
   color: #B89A50;
   font-size: 10px;
@@ -2144,23 +2146,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
   <img id="digScanImage" alt="Selected album cover">
 <div id="digScanStatus" role="status" aria-live="polite" hidden></div>
-  <div id="digScanResult" class="dig-scan-result" hidden>
-  <div class="dig-scan-result-label">
-    RECORD IDENTIFIED
-  </div>
-
-  <div id="digScanResultAlbum"
-       class="dig-scan-result-album"></div>
-
-  <div id="digScanResultArtist"
-       class="dig-scan-result-artist"></div>
-
-  <div id="digScanResultConfidence"
-       class="dig-scan-result-confidence"></div>
-
-  <div id="digScanResultMatch"
-       class="dig-scan-result-match"></div>
-</div>
+ 
   <button id="digIdentifyButton" type="button" disabled>
     Identify Record
   </button>
@@ -2221,7 +2207,23 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
  
 <div id="digHistory" hidden></div>
 <div id="digStatus" aria-live="polite"></div>
+ <div id="digScanResult" class="dig-scan-result" hidden>
+  <div class="dig-scan-result-label">
+    RECORD IDENTIFIED
+  </div>
 
+  <div id="digScanResultAlbum"
+       class="dig-scan-result-album"></div>
+
+  <div id="digScanResultArtist"
+       class="dig-scan-result-artist"></div>
+
+  <div id="digScanResultConfidence"
+       class="dig-scan-result-confidence"></div>
+
+  <div id="digScanResultMatch"
+       class="dig-scan-result-match"></div>
+</div>
   <div id="digResults"></div>
   <section id="digAlbumDetails" hidden>
   <button id="digAlbumBack" type="button">
