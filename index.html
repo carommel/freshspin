@@ -3936,6 +3936,7 @@ if (remove) {
 let digScanPreviewURL = null;
   let digScanCompressedFile = null;
 let digScanRequest = 0;
+  let digScanAbortController = null;
   let pendingDigScanSearch = null;
   let activeDigScanMatch = null;
 const DIG_SCAN_MAX_DIMENSION = 1280;
@@ -3956,7 +3957,7 @@ function digScanFileToDataURL(file) {
     reader.readAsDataURL(file);
   });
 }
-  async function identifyDigScanImage(file) {
+  async function identifyDigScanImage(file, signal) {
   if (!file || file.type !== "image/jpeg") {
     throw new Error("Please select a valid photo.");
   }
@@ -3964,7 +3965,7 @@ function digScanFileToDataURL(file) {
   if (file.size > DIG_SCAN_MAX_UPLOAD_SIZE) {
     throw new Error("Photo is too large. Please try another photo.");
   }
-
+signal.throwIfAborted();
   const { data: { session }, error } =
     await supabaseClient.auth.getSession();
 
@@ -3972,7 +3973,7 @@ function digScanFileToDataURL(file) {
     throw new Error("Session unavailable. Please refresh and try again.");
   }
   const image = await digScanFileToDataURL(file);
-
+signal.throwIfAborted();
   const response = await fetch(
     `${SUPABASE_URL}/functions/v1/dig-scan`,
     {
@@ -3982,7 +3983,7 @@ function digScanFileToDataURL(file) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({ image }),
-      signal: AbortSignal.timeout(90000)
+      signal: signal
     }
   );
 
@@ -4053,8 +4054,17 @@ function digScanFileToDataURL(file) {
     $("digScanInput").value = "";
     return;
   }
-    resetDigScanResult();
-    $("digScanOverlay").hidden = true;
+   if (digScanAbortController) {
+  digScanAbortController.abort();
+  digScanAbortController = null;
+}
+
+resetDigScanResult();
+activeDigScanMatch = null;
+pendingDigScanSearch = null;
+
+$("digScanOverlay").hidden = true;
+$("digRetakeButton").disabled = false;
   if (digScanPreviewURL) {
     URL.revokeObjectURL(digScanPreviewURL);
   }
@@ -4096,6 +4106,14 @@ function digScanFileToDataURL(file) {
 resetDigScanResult();
   const requestId = ++digScanRequest;
   const file = digScanCompressedFile;
+    const controller = new AbortController();
+digScanAbortController = controller;
+
+const timeoutId = setTimeout(() => {
+  controller.abort(
+    new DOMException("Recognition timed out.", "TimeoutError")
+  );
+}, 90000);
 
   $("digIdentifyButton").disabled = true;
   $("digIdentifyButton").textContent = "Identifying...";
@@ -4105,7 +4123,10 @@ resetDigScanResult();
   $("digScanStatus").textContent = "Identifying your record...";
 
   try {
-    const result = await identifyDigScanImage(file);
+  const result = await identifyDigScanImage(
+  file,
+  controller.signal
+);
 
     if (requestId !== digScanRequest) return;
 
@@ -4135,6 +4156,12 @@ $("digSearchForm").requestSubmit();
         : error.message || "Unable to identify record.";
 
   } finally {
+  clearTimeout(timeoutId);
+
+  if (digScanAbortController === controller) {
+    digScanAbortController = null;
+  }
+
   if (requestId === digScanRequest) {
     $("digScanOverlay").hidden = true;
     $("digRetakeButton").disabled = false;
@@ -4174,6 +4201,10 @@ $("digSearchForm").requestSubmit();
   $("digScanResultMatch").textContent = "";
 }
   function resetDigScan() {
+      if (digScanAbortController) {
+    digScanAbortController.abort();
+    digScanAbortController = null;
+  }
       resetDigScanResult();
       activeDigScanMatch = null;
   pendingDigScanSearch = null;
@@ -4227,10 +4258,11 @@ $("digSearchClear").addEventListener("click", () => {
 const scanMatch = pendingDigScanSearch;
 pendingDigScanSearch = null;
   if (!query) return;
-    activeDigScanMatch = scanMatch;
-    if (!scanMatch) {
-  resetDigScanResult();
+   if (!scanMatch) {
+  resetDigScan();
 }
+
+activeDigScanMatch = scanMatch;
     addDigSearchHistory(query);
 
   const requestId = ++digSearchRequest;
