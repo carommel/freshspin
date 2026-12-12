@@ -1300,6 +1300,15 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   width: 100%;
 }
 
+.dig-scan-image-frame {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto 20px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
 #digScanImage {
   display: block;
   width: 100%;
@@ -1307,7 +1316,88 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   max-height: 340px;
   object-fit: contain;
   border-radius: 8px;
-  margin: 0 auto 20px;
+  margin: 0;
+}
+  .dig-scan-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.dig-scan-overlay[hidden] {
+  display: none;
+}
+
+.dig-scan-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: #c8a45d;
+  border-style: solid;
+  border-width: 0;
+  z-index: 2;
+}
+
+.dig-scan-corner.top-left {
+  top: 12px;
+  left: 12px;
+  border-top-width: 3px;
+  border-left-width: 3px;
+}
+
+.dig-scan-corner.top-right {
+  top: 12px;
+  right: 12px;
+  border-top-width: 3px;
+  border-right-width: 3px;
+}
+
+.dig-scan-corner.bottom-left {
+  bottom: 12px;
+  left: 12px;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+}
+
+.dig-scan-corner.bottom-right {
+  bottom: 12px;
+  right: 12px;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+}
+  .dig-scan-line {
+  position: absolute;
+  top: 8%;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  background: #c8a45d;
+  box-shadow:
+    0 0 8px #c8a45d,
+    0 0 20px rgba(200, 164, 93, 0.6);
+  z-index: 1;
+  animation: digScanSweep 2s ease-in-out infinite alternate;
+}
+
+@keyframes digScanSweep {
+  from {
+    top: 8%;
+  }
+
+  to {
+    top: 92%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dig-scan-line {
+    animation: none;
+    top: 50%;
+  }
 }
   #digScanStatus {
   color: #c8a45d;
@@ -2160,7 +2250,18 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   <h3>Review your photo</h3>
   <p>Make sure the album cover is clearly visible.</p>
 
+  <div id="digScanImageFrame" class="dig-scan-image-frame">
   <img id="digScanImage" alt="Selected album cover">
+
+  <div id="digScanOverlay" class="dig-scan-overlay"
+       aria-hidden="true" hidden>
+    <span class="dig-scan-corner top-left"></span>
+    <span class="dig-scan-corner top-right"></span>
+    <span class="dig-scan-corner bottom-left"></span>
+    <span class="dig-scan-corner bottom-right"></span>
+    <div class="dig-scan-line"></div>
+  </div>
+</div>
 <div id="digScanStatus" role="status" aria-live="polite" hidden></div>
  
   <button id="digIdentifyButton" type="button" disabled>
@@ -3953,6 +4054,7 @@ function digScanFileToDataURL(file) {
     return;
   }
     resetDigScanResult();
+    $("digScanOverlay").hidden = true;
   if (digScanPreviewURL) {
     URL.revokeObjectURL(digScanPreviewURL);
   }
@@ -3997,6 +4099,8 @@ resetDigScanResult();
 
   $("digIdentifyButton").disabled = true;
   $("digIdentifyButton").textContent = "Identifying...";
+    $("digScanOverlay").hidden = false;
+    $("digRetakeButton").disabled = true;
   $("digScanStatus").hidden = false;
   $("digScanStatus").textContent = "Identifying your record...";
 
@@ -4031,11 +4135,13 @@ $("digSearchForm").requestSubmit();
         : error.message || "Unable to identify record.";
 
   } finally {
-    if (requestId === digScanRequest) {
-      $("digIdentifyButton").disabled = false;
-      $("digIdentifyButton").textContent = "Identify Record";
-    }
+  if (requestId === digScanRequest) {
+    $("digScanOverlay").hidden = true;
+    $("digRetakeButton").disabled = false;
+    $("digIdentifyButton").disabled = false;
+    $("digIdentifyButton").textContent = "Identify Record";
   }
+}
 });
   $("digRetakeButton").addEventListener("click", () => {
   $("digScanInput").value = "";
@@ -4071,6 +4177,8 @@ $("digSearchForm").requestSubmit();
       resetDigScanResult();
       activeDigScanMatch = null;
   pendingDigScanSearch = null;
+    $("digScanOverlay").hidden = true;
+    $("digRetakeButton").disabled = false;
       digScanRequest++;
   digScanCompressedFile = null;
   if (digScanPreviewURL) {
@@ -4088,24 +4196,6 @@ $("digSearchForm").requestSubmit();
     $("digIdentifyButton").textContent = "Identify Record";
       $("digScanStatus").textContent = "";
   $("digScanStatus").hidden = true;
-}
-
-$("digScanCancel").addEventListener("click", () => {
-  resetDigScan();
-});
-  function resetDigScan() {
-  if (digScanPreviewURL) {
-    URL.revokeObjectURL(digScanPreviewURL);
-  }
-
-  digScanFile = null;
-  digScanPreviewURL = null;
-
-  $("digScanInput").value = "";
-  $("digScanImage").removeAttribute("src");
-  $("digScanPreview").hidden = true;
-  $("digScanIntro").hidden = false;
-  $("digIdentifyButton").disabled = true;
 }
 
 $("digScanCancel").addEventListener("click", () => {
