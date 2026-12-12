@@ -1290,6 +1290,41 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   width: 20px;
   height: 20px;
 }
+  #digUploadButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid #555555;
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 10px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+#digUploadButton svg {
+  width: 20px;
+  height: 20px;
+  color: #c8a45d;
+}
+
+#digUploadButton:active {
+  background: #252525;
+}
+  #digScanIntro .dig-scan-tip {
+  margin: 12px 0 0;
+  color: #999999;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+}
 #digScanIntro[hidden],
 #digScanPreview[hidden],
 #digScanInput[hidden] {
@@ -2238,12 +2273,33 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
       </svg>
       Scan a Record
     </button>
+  <button id="digUploadButton" type="button">
+  <svg viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="1.8"
+       aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="3"/>
+    <circle cx="8.5" cy="8.5" r="1.5"/>
+    <path d="M21 15l-5-5L5 21"
+          stroke-linejoin="round"/>
+  </svg>
+  Upload a Photo
+</button>
+  <p class="dig-scan-tip">
+  For best results, capture the full album cover
+  and avoid glare or blurry images.
+</p>
   </div>
     <input
   id="digScanInput"
   type="file"
   accept="image/*"
   capture="environment"
+  hidden
+>
+    <input
+  id="digUploadInput"
+  type="file"
+  accept="image/*"
   hidden
 >
 <div id="digScanPreview" hidden>
@@ -3932,7 +3988,12 @@ if (remove) {
   $("digScanInput").value = "";
   $("digScanInput").click();
 });
+  $("digUploadButton").addEventListener("click", () => {
+  $("digUploadInput").value = "";
+  $("digUploadInput").click();
+});
   let digScanFile = null;
+  let digScanSource = "camera";
 let digScanPreviewURL = null;
   let digScanCompressedFile = null;
 let digScanRequest = 0;
@@ -4045,15 +4106,14 @@ signal.throwIfAborted();
   } finally {
     URL.revokeObjectURL(imageURL);
   }
-}$("digScanInput").addEventListener("change", async () => {
-  const file = $("digScanInput").files[0];
-
+async function prepareDigScanPhoto(file) {
   if (!file) return;
   if (file.size > DIG_SCAN_MAX_FILE_SIZE) {
-    alert("This photo is too large. Please select an image under 25 MB.");
-    $("digScanInput").value = "";
-    return;
-  }
+  alert("This photo is too large. Please select an image under 25 MB.");
+  $("digScanInput").value = "";
+  $("digUploadInput").value = "";
+  return;
+}
    if (digScanAbortController) {
   digScanAbortController.abort();
   digScanAbortController = null;
@@ -4065,6 +4125,8 @@ pendingDigScanSearch = null;
 
 $("digScanOverlay").hidden = true;
 $("digRetakeButton").disabled = false;
+  $("digRetakeButton").textContent =
+  digScanSource === "upload" ? "Change Photo" : "Retake";
   if (digScanPreviewURL) {
     URL.revokeObjectURL(digScanPreviewURL);
   }
@@ -4085,7 +4147,13 @@ $("digRetakeButton").disabled = false;
     const compressed = await compressDigScanImage(file);
 
     if (requestId !== digScanRequest) return;
+if (compressed.type !== "image/jpeg") {
+  throw new Error("Unable to convert photo to JPEG.");
+}
 
+if (compressed.size > DIG_SCAN_MAX_UPLOAD_SIZE) {
+  throw new Error("Compressed photo exceeds the upload limit.");
+}
     digScanCompressedFile = compressed;
     $("digIdentifyButton").disabled = false;
     $("digScanStatus").textContent = "";
@@ -4093,13 +4161,35 @@ $("digRetakeButton").disabled = false;
     console.log("Original image:", file.size, "bytes");
     console.log("Compressed image:", compressed.size, "bytes");
 
-  } catch (error) {
+    } catch (error) {
     if (requestId !== digScanRequest) return;
 
     console.error("Image compression failed:", error);
     resetDigScan();
-    alert("Unable to process this photo. Please try another image.");
+    alert("Unable to process this photo. Please try another image or use a JPG or PNG file.");
   }
+}
+
+$("digScanInput").addEventListener("change", async () => {
+  const file = $("digScanInput").files[0];
+
+  if (!file) return;
+  if (file.size <= DIG_SCAN_MAX_FILE_SIZE) {
+    digScanSource = "camera";
+  }
+
+  await prepareDigScanPhoto(file);
+});
+
+$("digUploadInput").addEventListener("change", async () => {
+  const file = $("digUploadInput").files[0];
+
+  if (!file) return;
+  if (file.size <= DIG_SCAN_MAX_FILE_SIZE) {
+    digScanSource = "upload";
+  }
+
+  await prepareDigScanPhoto(file);
 });
   $("digIdentifyButton").addEventListener("click", async () => {
   if (!digScanCompressedFile) return;
@@ -4171,8 +4261,12 @@ $("digSearchForm").requestSubmit();
 }
 });
   $("digRetakeButton").addEventListener("click", () => {
-  $("digScanInput").value = "";
-  $("digScanInput").click();
+  const input = digScanSource === "upload"
+    ? $("digUploadInput")
+    : $("digScanInput");
+
+  input.value = "";
+  input.click();
 });
   function showDigScanResult(result) {
   $("digScanResultAlbum").textContent = result.album;
@@ -4217,9 +4311,12 @@ $("digSearchForm").requestSubmit();
   }
 
   digScanFile = null;
-  digScanPreviewURL = null;
+digScanPreviewURL = null;
+digScanSource = "camera";
 
-  $("digScanInput").value = "";
+$("digRetakeButton").textContent = "Retake";
+$("digScanInput").value = "";
+$("digUploadInput").value = "";
   $("digScanImage").removeAttribute("src");
   $("digScanPreview").hidden = true;
   $("digScanIntro").hidden = false;
