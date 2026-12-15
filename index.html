@@ -2530,10 +2530,16 @@ function loadDigSession() {
           : "home",
       query: $("digSearchInput").value,
       albums: digAlbums,
-      album: selectedDigAlbum,
-      hasResults: digView.classList.contains("has-results"),
+     album: selectedDigAlbum,
+scanMatch: activeDigScanMatch,
+scanMatchMessage: activeDigScanMatch
+  ? $("digScanResultMatch").textContent
+  : "",
+hasResults: digView.classList.contains("has-results"),
+      searchInProgress: $("digSearchButton").disabled,
+      searchStatus: $("digStatus").textContent,
       resultsScroll: digResultsScrollPosition,
-      scrollY: window.scrollY
+     scrollY: digView.hidden ? 0 : window.scrollY
     };
 
     sessionStorage.setItem(
@@ -3436,8 +3442,8 @@ $("genre").onchange = () => {
     
   function setDigMode(open) {
     if (!open) {
-    resetDigScan();
-  }
+  resetDigScan(true);
+}
   $("musicView").hidden = open;
   $("digView").hidden = !open;
 
@@ -4300,14 +4306,16 @@ $("digSearchForm").requestSubmit();
   $("digScanResultConfidence").textContent = "";
   $("digScanResultMatch").textContent = "";
 }
-  function resetDigScan() {
+  function resetDigScan(preserveResult = false) {
       if (digScanAbortController) {
     digScanAbortController.abort();
     digScanAbortController = null;
   }
-      resetDigScanResult();
-      activeDigScanMatch = null;
-  pendingDigScanSearch = null;
+      if (!preserveResult) {
+  resetDigScanResult();
+  activeDigScanMatch = null;
+}
+pendingDigScanSearch = null;
     $("digScanOverlay").hidden = true;
     $("digRetakeButton").disabled = false;
       digScanRequest++;
@@ -4476,7 +4484,6 @@ if (scanMatch) {
 }
 
 renderDigAlbums();
-saveDigSession();
     if (!$("digView").hidden) {
       window.scrollTo({
         top: 0,
@@ -4496,12 +4503,13 @@ $("digStatus").textContent = scanMatch
   : "Unable to search right now. Please try again.";
 console.error("Dig Mode search:", error);
 
-  } finally {
-    if (requestId === digSearchRequest) {
-      $("digSearchButton").disabled = false;
-      $("digSearchButton").textContent = "Search Music";
-    }
+ } finally {
+  if (requestId === digSearchRequest) {
+    $("digSearchButton").disabled = false;
+    $("digSearchButton").textContent = "Search Music";
+    saveDigSession();
   }
+}
 });
 
 $("digReset").addEventListener("click", () => {
@@ -4794,12 +4802,14 @@ $("digAlbumLinks").innerHTML = `
   $("digAlbumTrackStatus").textContent = "";
 
   $("digView").classList.add("album-open");
-  $("digAlbumDetails").hidden = false;
+$("digAlbumDetails").hidden = false;
 
+if (!$("digView").hidden) {
   window.scrollTo({
     top: 0,
     behavior: "instant"
   });
+}
     $("digAlbumTrackStatus").textContent =
   "Loading album tracks...";
 
@@ -5025,19 +5035,41 @@ fetch("./data/library.json")
 async function restoreDigSession() {
   const state = loadDigSession();
 
-  if (!state || state.open !== true) return;
+  if (!state) return;
 
   restoringDigSession = true;
 
   try {
+  if (state.open === true) {
     setDigMode(true);
+  }
 
     $("digSearchInput").value = state.query || "";
     updateDigSearchClear();
     digAlbums = Array.isArray(state.albums)
       ? state.albums
       : [];
+if (
+  state.scanMatch &&
+  typeof state.scanMatch.artist === "string" &&
+  typeof state.scanMatch.album === "string" &&
+  ["high", "medium", "low"].includes(state.scanMatch.confidence)
+) {
+  activeDigScanMatch = {
+    artist: state.scanMatch.artist,
+    album: state.scanMatch.album,
+    confidence: state.scanMatch.confidence
+  };
 
+  showDigScanResult(activeDigScanMatch);
+
+  $("digScanResultMatch").textContent =
+  state.searchInProgress === true
+    ? "Catalogue search interrupted. Please search again."
+    : typeof state.scanMatchMessage === "string"
+      ? state.scanMatchMessage
+      : "";
+}
     if (
   state.page === "results" ||
   (state.page === "album" && state.hasResults === true)
@@ -5046,7 +5078,13 @@ async function restoreDigSession() {
       $("digReset").hidden = false;
       renderDigAlbums();
 
-      $("digStatus").textContent = digAlbums.length
+    $("digStatus").textContent = activeDigScanMatch
+  ? ""
+  : state.searchInProgress === true
+    ? "Search interrupted. Please search again."
+    : typeof state.searchStatus === "string"
+      ? state.searchStatus
+      : digAlbums.length
         ? ""
         : "No albums found.";
     }
@@ -5075,12 +5113,14 @@ async function restoreDigSession() {
         Number(state.resultsScroll) || 0;
     }
 
-    requestAnimationFrame(() => {
-      window.scrollTo({
-        top: Number(state.scrollY) || 0,
-        behavior: "instant"
-      });
+   if (state.open === true) {
+  requestAnimationFrame(() => {
+    window.scrollTo({
+      top: Number(state.scrollY) || 0,
+      behavior: "instant"
     });
+  });
+}
 
   } catch (error) {
     console.warn("Unable to restore Dig session:", error);
