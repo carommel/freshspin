@@ -3776,6 +3776,23 @@ if (digSearchHistory.length) {
 
   $("digScanResultMatch").textContent = message;
 }
+  function isDigScanArtistMatch(album, scanMatch) {
+  const normalize = value =>
+    String(value || "")
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+
+  const expectedArtist = normalize(scanMatch.artist);
+  const actualArtist = normalize(album.artistName);
+
+  return Boolean(expectedArtist) &&
+    actualArtist === expectedArtist;
+}
+
+
   function isDigScanAlbumMatch(album, scanMatch) {
   const normalize = value =>
     String(value || "")
@@ -4444,7 +4461,9 @@ fallbackSearchFailed = true;
 }
   }
 
-  albums = [...collected.values()].sort(
+ albums = [...collected.values()]
+  .filter(album => isDigScanArtistMatch(album, scanMatch))
+  .sort(
     (a, b) =>
       Number(isDigScanAlbumMatch(b, scanMatch)) -
       Number(isDigScanAlbumMatch(a, scanMatch))
@@ -4457,7 +4476,7 @@ digAlbums = albums;
        updateDigScanResultMatch(
     fallbackSearchFailed
       ? "Unable to complete catalogue search. Please try again."
-      : "Identified album not found in the music catalogue.",
+      : "No albums by this artist were found in the music catalogue.",
     scanMatch
   );
   $("digStatus").textContent = scanMatch
@@ -4474,8 +4493,8 @@ if (scanMatch) {
     matched
       ? "Matching album found."
       : fallbackSearchFailed
-        ? "Catalogue search incomplete. Alternative results available."
-        : "Exact album not found. Alternative results available.",
+        ? "Catalogue search incomplete. Other releases by this artist are available."
+        : "Exact album not found. Explore other releases by this artist.",
     scanMatch
   );
  $("digStatus").textContent = "";
