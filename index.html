@@ -2639,6 +2639,7 @@ let tracks = [];
   const digTracks = new Map();
   let currentDigAlbumQueue = [];
 let activeDigPlaybackQueue = null;
+  let activeDiscoveryPlaybackQueue = null;
 let tab = localStorage.getItem("recs-browse-category") || "all";
 
 if (!["all", "new", "artist", "old", "saved"].includes(tab)) {
@@ -2769,11 +2770,16 @@ function safeMusicPlatformURL(value, platform) {
     return "";
   }
 }
-function stop() {
+function stop(preserveQueue = false) {
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
   playing = null;
+
+  if (!preserveQueue) {
+    activeDiscoveryPlaybackQueue = null;
+    activeDigPlaybackQueue = null;
+  }
 }
 
 function trackId(t) {
@@ -2807,7 +2813,8 @@ function newestFirst(a, b) {
 function getTrack(id) {
   return tracks.find(t => trackId(t) === id) ||
     savedTracks[id] ||
-    digTracks.get(String(id));
+    digTracks.get(String(id)) ||
+    activeDiscoveryPlaybackQueue?.find(t => trackId(t) === id);
 }
  
 function updateToolbarVisibility() {
@@ -2934,12 +2941,7 @@ function getAvailableTracks() {
 
   return tracks.filter(t => t.category === tab);
 }
-function getPlaybackQueue() {
-    if (activeDigPlaybackQueue !== null) {
-    return activeDigPlaybackQueue
-      .map(id => digTracks.get(id))
-      .filter(t => t && safeURL(t.previewUrl));
-  }
+function getDiscoveryBrowseQueue() {
   const q = $("search").value.trim().toLowerCase();
   const g = $("genre").value.toLowerCase();
 
@@ -2959,13 +2961,48 @@ function getPlaybackQueue() {
     );
   });
 }
+  function getPlaybackQueue() {
+  if (activeDigPlaybackQueue !== null) {
+    return activeDigPlaybackQueue
+      .map(id => digTracks.get(id))
+      .filter(t => t && safeURL(t.previewUrl));
+  }
+
+  if (activeDiscoveryPlaybackQueue !== null) {
+    return activeDiscoveryPlaybackQueue
+      .filter(t => t && safeURL(t.previewUrl));
+  }
+
+  return getDiscoveryBrowseQueue();
+}
   function scrollToPlayingCard() {
   if (!playing) return;
-      if (activeDigPlaybackQueue !== null) return;
-      const queue = getPlaybackQueue();
-  const trackIndex = queue.findIndex(
+  if (activeDigPlaybackQueue !== null) return;
+  if (!$("digView").hidden) return;
+
+  const q = $("search").value.trim().toLowerCase();
+  const g = $("genre").value.toLowerCase();
+
+  const browseTracks = getAvailableTracks().filter(t => {
+    const genre = String(t.genre || "").toLowerCase();
+
+    const searchable = (
+      String(t.title || "") + " " +
+      String(t.artist || "") + " " +
+      String(t.description || "")
+    ).toLowerCase();
+
+    return (
+      (g === "all" || genre.includes(g)) &&
+      searchable.includes(q)
+    );
+  });
+
+  const trackIndex = browseTracks.findIndex(
     t => trackId(t) === playing
   );
+
+  if (trackIndex === -1) return;
 
   if (trackIndex >= visibleCount) {
     visibleCount = Math.ceil(
@@ -3267,7 +3304,7 @@ async function playTrackById(id) {
     return;
   }
 
-  stop();
+  stop(true);
   audio.src = safeURL(t.previewUrl);
   playing = id;
   render();
@@ -3305,8 +3342,12 @@ async function playTrackById(id) {
   const play = e.target.closest("[data-play]");
   if (!play || play.disabled) return;
 
-  const id = play.dataset.play;
-      activeDigPlaybackQueue = [...currentDigAlbumQueue];
+   const id = play.dataset.play;
+
+  if (playing !== id) {
+    activeDiscoveryPlaybackQueue = null;
+    activeDigPlaybackQueue = [...currentDigAlbumQueue];
+  }
 
   if (playing === id) {
     if (audio.paused) {
@@ -3409,15 +3450,19 @@ if (!likesReady) return;
 
 
 
-    if (play) {
+  if (play) {
+    const id = play.dataset.play;
+
+    if (playing !== id || activeDigPlaybackQueue !== null) {
+      activeDiscoveryPlaybackQueue = [...getDiscoveryBrowseQueue()];
+    }
+
     activeDigPlaybackQueue = null;
-    await playTrackById(play.dataset.play);
+    await playTrackById(id);
   }
 });
-
 audio.addEventListener("ended", () => {
   stop();
-  activeDigPlaybackQueue = null;
   updateMiniPlayer();
   render();
 });
@@ -3517,8 +3562,6 @@ document.querySelectorAll("[data-tab]").forEach(b => {
     tab = b.dataset.tab;
 localStorage.setItem("recs-browse-category", tab);
     visibleCount = PAGE_SIZE;
-    stop();
-
     document.querySelectorAll("[data-tab]").forEach(x => {
       x.classList.remove("active");
     });
@@ -4160,9 +4203,13 @@ if (remove) {
       digTracks.set(String(item.id), item);
     });
 
-    activeDigPlaybackQueue = digTrackHistory
-      .filter(item => safeURL(item.previewUrl))
-      .map(item => String(item.id));
+    if (playing !== id) {
+  activeDiscoveryPlaybackQueue = null;
+
+  activeDigPlaybackQueue = digTrackHistory
+    .filter(item => safeURL(item.previewUrl))
+    .map(item => String(item.id));
+}
 
     if (playing === id) {
       if (audio.paused) {
