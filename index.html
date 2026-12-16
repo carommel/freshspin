@@ -391,12 +391,18 @@ input{flex:1}
 select{max-width:125px}
 main{padding:8px 16px 18px}
 #status{font-size:12px;color:#aaa;margin-bottom:18px}
-.card{background:#111;border:1px solid #c8a45d;border-radius:16px;overflow:hidden;margin-bottom:18px}
-  
+.card {
+  background: #111;
+  border: 1px solid #292929;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
 .card.now-playing {
-  background: #392B1B;
+  background: #211D17;
   border-color: #c8a45d;
-  box-shadow: 0 0 0 1px rgba(200,164,93,0.25);
+  box-shadow: 0 0 0 1px rgba(200,164,93,0.15);
   transition: background 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -592,9 +598,23 @@ main{padding:8px 16px 18px}
 }
 
 
-.art{height:220px;background:#252525;display:flex;align-items:center;justify-content:center;font-size:70px}
-.art img{width:100%;height:100%;object-fit:cover}
-  .art{position:relative}
+.art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #252525;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 70px;
+  overflow: hidden;
+}
+
+.art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 /* Interactive album artwork */
 .art[data-play]{
   cursor:pointer;
@@ -621,8 +641,16 @@ main{padding:8px 16px 18px}
   text-shadow:0 2px 8px rgba(0,0,0,0.65);
   pointer-events:none;
 }
-.info{padding:18px}
-.label{color:#c8a45d;font-size:11px;letter-spacing:1px;font-weight:bold}
+.info {
+  padding: 14px;
+}
+
+.label {
+  color: #c8a45d;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  font-weight: 600;
+}
 .card-meta{
   display:flex;
   justify-content:space-between;
@@ -642,20 +670,69 @@ main{padding:8px 16px 18px}
   white-space:nowrap;
   flex-shrink:0;
 }
-  h2{margin:9px 0 5px;font-size:24px}
-.artist{color:#ccc}
-.desc{font-size:13px;color:#aaa;line-height:1.5}
-.actions{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px;
-  margin-top:18px;
+  h2 {
+  margin: 9px 0 5px;
+  font-size: 24px;
+}
+  .card h2 {
+  margin: 7px 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
 }
 
-.actions > *{
-  min-width:0;
+.card .artist {
+  color: #ccc;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
 }
-.actions button,.actions a{padding:12px 10px;border-radius:9px;text-align:center;text-decoration:none;font-size:13px;font-weight:bold}
+
+.card .desc {
+  font-size: 13px;
+  color: #aaa;
+  line-height: 1.5;
+}
+.card .actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #303030;
+}
+
+.card .actions > * {
+  min-width: 0;
+}
+.card .actions > button,
+.card .actions > a,
+.card .actions > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #F5F1E8;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.card .actions > button:not(:disabled),
+.card .actions > a {
+  cursor: pointer;
+}
+
+.card .actions > button:focus-visible,
+.card .actions > a:focus-visible {
+  outline: 2px solid #c8a45d;
+  outline-offset: 2px;
+}
 .play{background:white;color:black;border:0;flex:1}
 .play:disabled{background:#444;color:#aaa}
 .secondary{background:#222;color:white;border:1px solid #555}
@@ -689,15 +766,22 @@ main{padding:8px 16px 18px}
   white-space:nowrap;
 }
 
-.apple-icon{
-  color:#fa5c91;
-  font-size:19px;
-  font-weight:bold;
+.apple-icon {
+  color: #fa5c91;
+  font-size: 26px;
+  font-weight: bold;
+  line-height: 1;
 }
 
-.spotify-icon{
-  color:#1ed760;
-  font-size:19px;
+.spotify-icon {
+  color: #1ed760;
+  font-size: 24px;
+}
+
+.card .actions svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
 }
 
 .streaming-btn:hover{
@@ -713,9 +797,10 @@ main{padding:8px 16px 18px}
 }
 #more{display:none;width:100%;padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #555;margin:12px 0 24px}
 footer{text-align:center;color:#888;font-size:12px;padding:30px}
-@media(max-width:400px){
-.actions{gap:5px}
-.actions button,.actions a{font-size:12px;padding:11px 7px}
+@media (max-width: 400px) {
+  .card .actions {
+    gap: 2px;
+  }
 }
   
 /* Daily update and refresh row */
@@ -3163,18 +3248,33 @@ ${playing === id ? `
             "A music discovery for your collection.")}
         </p>
         <div class="actions">
+        <button class="secondary"
+        type="button"
+        data-dig="${escapeHTML(id)}"
+        aria-label="Explore artist or album in Dig Mode">
+  <svg viewBox="0 0 24 24"
+       fill="none"
+       stroke="currentColor"
+       stroke-width="2"
+       stroke-linecap="round"
+       stroke-linejoin="round"
+       aria-hidden="true">
+    <circle cx="10.5" cy="10.5" r="6.5"/>
+    <path d="m16 16 5 5"/>
+  </svg>
+</button>
           ${link ? `
   <a class="secondary streaming-btn"
      href="${escapeHTML(link)}"
      target="_blank"
      rel="noopener noreferrer"
      aria-label="Open in Apple Music">
-    <span class="apple-icon">♫</span> Apple Music
+    <span class="apple-icon" aria-hidden="true">♫</span>
   </a>
 ` : `
   <span class="secondary streaming-btn unavailable"
         aria-label="Apple Music link unavailable">
-    <span class="apple-icon">♫</span> Apple Music
+   <span class="apple-icon" aria-hidden="true">♫</span>
   </span>
 `}
 
@@ -3197,23 +3297,26 @@ ${playing === id ? `
         fill="none" stroke="#111"
         stroke-width="1.5"
         stroke-linecap="round"/>
-</svg> Spotify
+</svg>
 </a>
           <button class="secondary"
-             data-save="${escapeHTML(id)}">
+        type="button"
+        data-save="${escapeHTML(id)}"
+        aria-label="${saved.has(id) ? 'Remove from My Crate' : 'Save to My Crate'}"
+        aria-pressed="${saved.has(id)}">
              ${saved.has(id)
   ? `<svg width="17" height="17" viewBox="0 0 24 24"
        fill="#c8a45d" stroke="#c8a45d"
        stroke-width="2" stroke-linejoin="round"
        aria-hidden="true">
        <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1z"/>
-     </svg> Saved`
+     </svg>`
   : `<svg width="17" height="17" viewBox="0 0 24 24"
        fill="none" stroke="white"
        stroke-width="2" stroke-linejoin="round"
        aria-hidden="true">
        <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1z"/>
-     </svg> Save`}
+     </svg>`}
           </button>
           
 
@@ -3234,7 +3337,6 @@ ${!likesReady ? 'disabled' : ''}
        aria-hidden="true">
     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/>
   </svg>
-  ${likedSongs.has(id) ? 'Liked' : 'Like'}
 </button>
 
         </div>
@@ -3368,6 +3470,27 @@ async function playTrackById(id) {
   await playTrackById(id);
 });
 $("feed").addEventListener("click", async e => {
+    const dig = e.target.closest("[data-dig]");
+
+  if (dig) {
+    const track = getTrack(dig.dataset.dig);
+    if (!track) return;
+
+    const artist = String(track.artist || "").trim();
+    const album = String(track.album || "").trim();
+
+    const query = [artist, album].filter(Boolean).join(" ");
+    if (!query) return;
+
+    pendingDigScanSearch = null;
+
+    setDigMode(true);
+
+    $("digSearchInput").value = query;
+    $("digSearchForm").requestSubmit();
+
+    return;
+  }
   const play = e.target.closest("[data-play]");
   const save = e.target.closest("[data-save]");
 
