@@ -2071,6 +2071,94 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   opacity: 0.35;
   cursor: default;
 }
+  /* ===== FIXED BOTTOM NAVIGATION ===== */
+  body {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  height: 64px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #080808;
+  border-top: 1px solid #333;
+  box-sizing: content-box;
+}
+
+.bottom-nav[hidden] {
+  display: none !important;
+}
+
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  color: #f5e8d0;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0.65;
+}
+
+.bottom-nav-item.active {
+  opacity: 1;
+}
+
+.bottom-nav-item svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bottom-nav-camera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  align-self: start;
+  width: 50px;
+  height: 50px;
+  margin-top: -14px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #d9b45f;
+  color: #080808;
+  box-shadow: 0 0 0 5px #080808;
+  cursor: pointer;
+}
+
+.bottom-nav-camera svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bottom-nav button:focus-visible {
+  outline: 2px solid #f5e8d0;
+  outline-offset: 4px;
+}
+
+/* ===== END BOTTOM NAVIGATION ===== */
 </style>
 </head>
 <body>
@@ -2425,7 +2513,36 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
 </main>
 <footer>Discover. Preview. Save. Repeat.</footer>
- 
+ <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation" hidden>
+
+  <button id="navDiscover" class="bottom-nav-item active"
+          type="button" aria-label="Discover" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M16 8l-2.5 5.5L8 16l2.5-5.5L16 8z"/>
+    </svg>
+    <span>Discover</span>
+  </button>
+
+  <button id="navDig" class="bottom-nav-camera"
+          type="button" aria-label="Open Dig Mode">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/>
+      <circle cx="12" cy="13" r="5"/>
+    </svg>
+  </button>
+
+  <button id="navCrate" class="bottom-nav-item"
+          type="button" aria-label="My Crate">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 7V2h12v5"/>
+      <rect x="3" y="7" width="18" height="15" rx="1"/>
+      <path d="M3 12h18M3 17h18M9 14.5h6"/>
+    </svg>
+    <span>My Crate</span>
+  </button>
+
+</nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
   
@@ -3421,6 +3538,7 @@ localStorage.setItem("recs-browse-category", tab);
 
     b.classList.add("active");
     render();
+    updateBottomNavigation();
   };
 });
 
@@ -3439,14 +3557,39 @@ $("genre").onchange = () => {
   $("genreToggle").setAttribute("aria-expanded", "false");
   $("genreOptions").hidden = true;
 }
-    
+   /* ===== BOTTOM NAVIGATION STATE ===== */
+
+function updateBottomNavigation() {
+  const digOpen = !$("digView").hidden;
+
+  const activeDestination = digOpen
+    ? "navDig"
+    : tab === "saved"
+      ? "navCrate"
+      : "navDiscover";
+
+  ["navDiscover", "navDig", "navCrate"].forEach(id => {
+    const button = $(id);
+    const isActive = id === activeDestination;
+
+    button.classList.toggle("active", isActive);
+
+    if (isActive) {
+      button.setAttribute("aria-current", "page");
+    } else {
+      button.removeAttribute("aria-current");
+    }
+  });
+}
+
+/* ===== END BOTTOM NAVIGATION STATE ===== */ 
   function setDigMode(open) {
     if (!open) {
   resetDigScan(true);
 }
   $("musicView").hidden = open;
   $("digView").hidden = !open;
-
+updateBottomNavigation();
  document.querySelector(".category-bar").style.display =
     open ? "none" : "";
     document.querySelector(".header-top").style.paddingBottom =
@@ -3498,12 +3641,56 @@ $("digBack").addEventListener("click", () => {
 
   render();
   updateMiniPlayer();
+updateBottomNavigation();
+  window.scrollTo({
+    top: 0,
+    behavior: "instant"
+  });
+});
+  /* ===== BOTTOM NAVIGATION ACTIONS ===== */
+
+$("navDiscover").addEventListener("click", () => {
+  $("homeLogo").click();
+});
+
+$("navDig").addEventListener("click", () => {
+  if ($("digView").hidden) {
+    setDigMode(true);
+  }
+
+  $("digScanButton").click();
+});
+
+$("navCrate").addEventListener("click", () => {
+  if (!$("digView").hidden) {
+    setDigMode(false);
+  }
+
+  if (tab !== "saved") {
+    tab = "saved";
+    localStorage.setItem("recs-browse-category", tab);
+    visibleCount = PAGE_SIZE;
+
+    $("search").value = "";
+    $("genre").value = "all";
+
+    document.querySelectorAll("[data-tab]").forEach(b => {
+      b.classList.toggle("active", b.dataset.tab === "saved");
+    });
+
+    render();
+    updateMiniPlayer();
+  }
+
+  updateBottomNavigation();
 
   window.scrollTo({
     top: 0,
     behavior: "instant"
   });
 });
+
+/* ===== END BOTTOM NAVIGATION ACTIONS ===== */
 let digAlbums = [];
   let selectedDigAlbum = null;
 let digResultsScrollPosition = 0;
@@ -5149,6 +5336,8 @@ if (
 }
 initializeLikesUser();
   restoreDigSession();
+  updateBottomNavigation();
+$("bottomNav").hidden = false;
 </script>
   
 
