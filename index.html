@@ -13,7 +13,7 @@ header{
   top:0;
   background:#EADCC5;
   color:#171717;
-  padding:22px 16px 0;
+  padding:14px 16px 0;
   border-bottom:0;
   z-index:2;
 }
@@ -2161,6 +2161,15 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   box-shadow: none;
 }
 /* ===== END BOTTOM MUSIC PLAYER DOCK ===== */
+/* ===== SIMPLIFIED HEADER ===== */
+
+.header-icons,
+#searchIcon,
+#headerFilters {
+  display: none !important;
+}
+
+/* ===== END SIMPLIFIED HEADER ===== */
 </style>
 </head>
 <body>
@@ -3575,8 +3584,7 @@ updateBottomNavigation();
  document.querySelector(".category-bar").style.display =
     open ? "none" : "";
     document.querySelector(".header-top").style.paddingBottom =
-    open ? "16px" : "";
-
+    open ? "14px" : "";
 
 
     
