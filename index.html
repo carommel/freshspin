@@ -344,17 +344,7 @@ nav::-webkit-scrollbar{
   margin: 8px -16px 0;
   border-bottom: 1px solid #333;
 }
-  .player-toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  padding: 0 8px;
-}
-
-.player-toggle-row[hidden] {
-  display: none !important;
-}
+ 
 
 .category-bar #searchIcon {
   flex-shrink: 0;
@@ -947,8 +937,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 }
 
 .mini-player[hidden],
-.daily-update-bar[hidden],
-.toolbar-toggle[hidden] {
+.daily-update-bar[hidden] {
   display: none !important;
 }
 
@@ -1096,50 +1085,12 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   flex-shrink: 0;
 }
 
-.toolbar-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 36px;
-  flex-shrink: 0;
-  padding: 0;
-  border: none;
-  border-left: 1px solid #444;
-  border-radius: 0;
-  background: transparent;
-  color: #c8a45d;
-  cursor: pointer;
-  box-sizing: border-box;
-}
-  .header-icons .player-toggle-row {
-  padding: 0;
-}
 
-.header-icons #showMusicPlayer {
-  border-left: none;
-}
-#showMusicPlayer svg {
-  transform: rotate(180deg);
-  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-}
+ 
 
-#showMusicPlayer.player-expanded svg {
-  transform: rotate(0deg);
-}
 
-@media (prefers-reduced-motion: reduce) {
-  #showMusicPlayer svg {
-    transition: none;
-  }
-}
-.toolbar-toggle[hidden] {
-  display: none !important;
-}
 
-.toolbar-toggle:active {
-  opacity: 0.6;
-}
+
   /* =========================
    DIG MODE
    ========================= */
@@ -2204,34 +2155,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 .bottom-player-dock .mini-player[hidden] {
   display: none !important;
 }
-.bottom-player-dock .player-toggle-row {
-  width: 100%;
-  height: 16px;
-  padding: 0;
-  background: #171717;
-  border-top: 1px solid #333;
-  box-sizing: border-box;
-}
 
-.bottom-player-dock .toolbar-toggle {
-  width: 48px;
-  height: 16px;
-  border: none;
-  color: #c8a45d;
-}
-
-.bottom-player-dock .toolbar-toggle svg {
-  width: 14px;
-  height: 14px;
-}
-
-.bottom-player-dock #showMusicPlayer svg {
-  transform: rotate(0deg);
-}
-
-.bottom-player-dock #showMusicPlayer.player-expanded svg {
-  transform: rotate(180deg);
-}
   body:has(#miniPlayer:not([hidden])) .bottom-nav-camera {
   margin-top: 7px;
   box-shadow: none;
@@ -2561,21 +2485,6 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
 <div id="bottomPlayerDock" class="bottom-player-dock">
 
-  <div id="dailyToolbar" class="player-toggle-row" hidden>
-    <button id="showMusicPlayer"
-            class="toolbar-toggle"
-            type="button"
-            aria-label="Show music player"
-            hidden>
-      <svg width="20" height="20" viewBox="0 0 24 24"
-           fill="none" stroke="currentColor"
-           stroke-width="1.8" stroke-linecap="round"
-           stroke-linejoin="round" aria-hidden="true">
-        <path d="m8 9 4-4 4 4"/>
-        <path d="m8 15 4 4 4-4"/>
-      </svg>
-    </button>
-  </div>
 
   <div id="miniPlayer" class="mini-player" hidden>
 
@@ -2895,48 +2804,19 @@ function getTrack(id) {
     savedTracks[id] ||
     digTracks.get(String(id));
 }
-  let activeToolbar = "daily";
-let lastToolbarTrack = null;
-
+ 
 function updateToolbarVisibility() {
   const hasTrack = Boolean(playing && getTrack(playing));
- const isDigMode = !$("digView").hidden;
+  const isDigMode = !$("digView").hidden;
 
-const showPlayer = hasTrack &&
-  (isDigMode || activeToolbar === "player");
   $("digView").classList.toggle(
-  "player-open", isDigMode && showPlayer
-);
+    "player-open", isDigMode && hasTrack
+  );
 
-  $("dailyToolbar").hidden = !hasTrack || isDigMode;
   $("miniPlayer").hidden = !hasTrack;
-
-  $("miniPlayer").classList.toggle(
-    "is-collapsed", !showPlayer
-  );
-
-  $("miniPlayer").inert = !showPlayer;
-
-  $("showMusicPlayer").hidden = !hasTrack || isDigMode;
-    $("showMusicPlayer").setAttribute(
-    "aria-expanded", String(showPlayer)
-  );
-
-  $("showMusicPlayer").setAttribute(
-    "aria-label",
-    showPlayer ? "Collapse music player" : "Expand music player"
-  );
-
-  $("showMusicPlayer").classList.toggle(
-    "player-expanded", showPlayer
-  );
+  $("miniPlayer").classList.remove("is-collapsed");
+  $("miniPlayer").inert = !hasTrack;
 }
-  $("showMusicPlayer").addEventListener("click", () => {
-  activeToolbar =
-    activeToolbar === "player" ? "daily" : "player";
-
-  updateToolbarVisibility();
-});
   function updateDigTrackButtons() {
       document.querySelectorAll(
     "#digAlbumTracks .dig-track-save"
@@ -2974,27 +2854,19 @@ const showPlayer = hasTrack &&
   });
 }
 function updateMiniPlayer() {
-    updateDigTrackButtons();
+  updateDigTrackButtons();
+
   if (!playing) {
-  activeToolbar = "daily";
-  lastToolbarTrack = null;
-  updateToolbarVisibility();
-  return;
-}
+    updateToolbarVisibility();
+    return;
+  }
 
   const t = getTrack(playing);
 
-if (!t) {
-  activeToolbar = "daily";
-  lastToolbarTrack = null;
-  updateToolbarVisibility();
-  return;
-}
-
-if (playing !== lastToolbarTrack) {
-  activeToolbar = "player";
-  lastToolbarTrack = playing;
-}
+  if (!t) {
+    updateToolbarVisibility();
+    return;
+  }
 
   miniTitle.textContent = t.title || "Unknown title";
   miniArtist.textContent = t.artist || "Unknown artist";
@@ -3704,7 +3576,7 @@ updateBottomNavigation();
     open ? "none" : "";
     document.querySelector(".header-top").style.paddingBottom =
     open ? "16px" : "";
-const playerToggle = $("dailyToolbar");
+
 
 
     
