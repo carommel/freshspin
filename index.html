@@ -2073,9 +2073,13 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 }
   /* ===== FIXED BOTTOM NAVIGATION ===== */
   body {
-  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-}
+  --player-dock-height: 0px;
 
+  padding-bottom: calc(
+    88px + env(safe-area-inset-bottom, 0px)
+    + var(--player-dock-height)
+  );
+}
 .bottom-nav {
   position: fixed;
   overflow: visible;
@@ -2160,6 +2164,51 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 }
 
 /* ===== END BOTTOM NAVIGATION ===== */
+  /* ===== BOTTOM MUSIC PLAYER DOCK ===== */
+
+.bottom-player-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  background: #171717;
+}
+
+.bottom-player-dock .mini-player {
+  width: 100%;
+  margin: 0;
+}
+
+.bottom-player-dock .mini-player[hidden] {
+  display: none !important;
+}
+.bottom-player-dock .player-toggle-row {
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  background: #171717;
+  border-top: 1px solid #333;
+  box-sizing: border-box;
+}
+
+.bottom-player-dock .toolbar-toggle {
+  width: 48px;
+  height: 28px;
+  border: none;
+  color: #c8a45d;
+}
+
+.bottom-player-dock #showMusicPlayer svg {
+  transform: rotate(0deg);
+}
+
+.bottom-player-dock #showMusicPlayer.player-expanded svg {
+  transform: rotate(180deg);
+}
+/* ===== END BOTTOM MUSIC PLAYER DOCK ===== */
 </style>
 </head>
 <body>
@@ -2270,21 +2319,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
     </button>
 
   </nav>
-  <div id="dailyToolbar" class="player-toggle-row" hidden>
-  <button id="showMusicPlayer"
-          class="toolbar-toggle"
-          type="button"
-          aria-label="Show music player"
-          hidden>
-    <svg width="20" height="20" viewBox="0 0 24 24"
-         fill="none" stroke="currentColor"
-         stroke-width="1.8" stroke-linecap="round"
-         stroke-linejoin="round" aria-hidden="true">
-      <path d="m8 9 4-4 4 4"/>
-      <path d="m8 15 4 4 4-4"/>
-    </svg>
-  </button>
-</div>
+  
 </div>
   
 
@@ -2295,27 +2330,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
          aria-label="Search music">
 </div>
 </div>
-   <div id="miniPlayer" class="mini-player" hidden>
-  <img id="miniArtwork" alt="Album artwork">
-  <div class="mini-track-group">
-  <div class="mini-track-info">
-    <div id="miniTitle"></div>
-    <div id="miniArtist"></div>
-  </div>
-  <button id="miniSave" type="button" aria-label="Save song" aria-pressed="false">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
-      <path d="M6 3H18V21L12 17L6 21Z"/>
-    </svg>
-  </button>
-</div>
-  <button id="miniPrevious" aria-label="Previous song"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button>
-  <button id="miniPlayPause" aria-label="Play or pause">▶</button>
-  <button id="miniNext" aria-label="Next song"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5v14l11-7z"/></svg></button>
-
-     <div class="mini-progress">
-    <div id="miniProgressFill"></div>
-  </div>
-</div>
+  
 </header>
 
 <main>
@@ -2514,6 +2529,72 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
 </main>
 <footer>Discover. Preview. Save. Repeat.</footer>
+  <!-- ===== BOTTOM MUSIC PLAYER ===== -->
+
+<div id="bottomPlayerDock" class="bottom-player-dock">
+
+  <div id="dailyToolbar" class="player-toggle-row" hidden>
+    <button id="showMusicPlayer"
+            class="toolbar-toggle"
+            type="button"
+            aria-label="Show music player"
+            hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24"
+           fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true">
+        <path d="m8 9 4-4 4 4"/>
+        <path d="m8 15 4 4 4-4"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="miniPlayer" class="mini-player" hidden>
+
+    <img id="miniArtwork" alt="Album artwork">
+
+    <div class="mini-track-group">
+      <div class="mini-track-info">
+        <div id="miniTitle"></div>
+        <div id="miniArtist"></div>
+      </div>
+
+      <button id="miniSave" type="button"
+              aria-label="Save song" aria-pressed="false">
+        <svg width="28" height="28" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M6 3H18V21L12 17L6 21Z"/>
+        </svg>
+      </button>
+    </div>
+
+    <button id="miniPrevious" aria-label="Previous song">
+      <svg width="22" height="22" viewBox="0 0 24 24"
+           fill="currentColor" aria-hidden="true">
+        <path d="M5 5h2v14H5zM19 5v14L8 12z"/>
+      </svg>
+    </button>
+
+    <button id="miniPlayPause" aria-label="Play or pause">▶</button>
+
+    <button id="miniNext" aria-label="Next song">
+      <svg width="22" height="22" viewBox="0 0 24 24"
+           fill="currentColor" aria-hidden="true">
+        <path d="M17 5h2v14h-2zM5 5v14l11-7z"/>
+      </svg>
+    </button>
+
+    <div class="mini-progress">
+      <div id="miniProgressFill"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ===== END BOTTOM MUSIC PLAYER ===== -->
  <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation" hidden>
 
   <button id="navDiscover" class="bottom-nav-item active"
@@ -5339,6 +5420,29 @@ initializeLikesUser();
   restoreDigSession();
   updateBottomNavigation();
 $("bottomNav").hidden = false;
+  /* ===== DYNAMIC PLAYER DOCK SPACING ===== */
+
+function updatePlayerDockSpacing() {
+  const dock = $("bottomPlayerDock");
+  const dockHeight = Math.ceil(
+    dock.getBoundingClientRect().height
+  );
+
+  document.body.style.setProperty(
+    "--player-dock-height",
+    `${dockHeight}px`
+  );
+}
+
+const playerDockObserver = new ResizeObserver(
+  updatePlayerDockSpacing
+);
+
+playerDockObserver.observe($("bottomPlayerDock"));
+
+updatePlayerDockSpacing();
+
+/* ===== END DYNAMIC PLAYER DOCK SPACING ===== */
 </script>
   
 
