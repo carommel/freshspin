@@ -340,49 +340,7 @@ nav::-webkit-scrollbar{
   border-bottom: 1px solid #333;
 }
 
-.discovery-toolbar {
-  display: flex;
-  align-items: center;
-  background: #111111;
-  margin: 0 -16px;
-  height: 40px;
-  box-sizing: border-box;
-  border-bottom: 1px solid #333333;
-}
 
-.discovery-toolbar[hidden] {
-  display: none !important;
-}
-
-.start-digging {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  color: #F5F1E8;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.start-digging svg {
-  width: 21px;
-  height: 21px;
-  color: #c8a45d;
-  flex-shrink: 0;
-}
-
-.start-digging:focus-visible {
-  outline: 2px solid #c8a45d;
-  outline-offset: -2px;
-}
- 
 
 .category-bar #searchIcon {
   flex-shrink: 0;
@@ -2173,7 +2131,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   right: 0;
   z-index: 1000;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+ grid-template-columns: repeat(2, minmax(0, 1fr)) 48px repeat(2, minmax(0, 1fr));
   align-items: center;
   height: 64px;
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -2192,6 +2150,11 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   align-items: center;
   justify-content: center;
   gap: 5px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  box-sizing: border-box;
+  white-space: nowrap;
   background: transparent;
   border: none;
   color: #f5e8d0;
@@ -2203,6 +2166,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
 .bottom-nav-item.active {
   opacity: 1;
+  color: #c8a45d;
 }
 
 .bottom-nav-item svg {
@@ -2294,6 +2258,70 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 }
 
 /* ===== END SIMPLIFIED HEADER ===== */
+  /* RECS Sessions — Coming Soon */
+
+#sessionsView[hidden] {
+  display: none !important;
+}
+
+.sessions-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 340px;
+  padding: 48px 24px;
+  box-sizing: border-box;
+  text-align: center;
+  gap: 14px;
+}
+
+.sessions-emblem {
+  width: 84px;
+  height: 84px;
+  color: #c8a45d;
+  margin-bottom: 8px;
+}
+
+.sessions-placeholder h2 {
+  margin: 0;
+  color: #F5F1E8;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.sessions-placeholder h2 span {
+  color: #c8a45d;
+}
+
+.sessions-coming-soon {
+  color: #c8a45d;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.sessions-divider {
+  width: 32px;
+  height: 1px;
+  background: #695638;
+  margin: 6px 0;
+}
+
+.sessions-placeholder p {
+  max-width: 280px;
+  margin: 0;
+  color: #aaaaaa;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.sessions-tagline {
+  color: #999999;
+  font-size: 12px;
+  line-height: 1.5;
+}
 </style>
 </head>
 <body>
@@ -2407,28 +2435,6 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   
 </div>
   
-
-
-<div class="discovery-toolbar" id="discoveryToolbar">
-  <button type="button"
-          id="startDigging"
-          class="start-digging"
-          aria-label="Open Dig Mode to find an artist or album">
-    <svg viewBox="0 0 32 32"
-         fill="none"
-         stroke="currentColor"
-         aria-hidden="true">
-      <path d="M10 3H3V10 M22 3H29V10 M3 22V29H10 M29 22V29H22"
-            stroke-width="2.3"
-            stroke-linecap="round"/>
-      <circle cx="16" cy="16" r="9" stroke-width="1.8"/>
-      <circle cx="16" cy="16" r="5" stroke-width="1.4"/>
-      <circle cx="16" cy="16" r="1.5"
-              fill="currentColor" stroke="none"/>
-    </svg>
-    <span>Start Digging</span>
-  </button>
-</div>
 
 
 <div class="filters" id="headerFilters">
@@ -2633,7 +2639,45 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   </div>
 
 </section>
+<section id="sessionsView" hidden>
+  <div class="sessions-placeholder">
 
+    <svg class="sessions-emblem"
+         viewBox="0 0 100 100"
+         fill="none"
+         aria-hidden="true">
+      <circle cx="50" cy="50" r="45"
+              stroke="#30291E" stroke-width="1.5"/>
+      <circle cx="50" cy="50" r="39"
+              stroke="#30291E" stroke-width="1.5"/>
+      <g stroke="currentColor"
+         stroke-width="2"
+         stroke-linecap="round">
+        <path d="M25 52V43A25 25 0 0 1 75 43V52"/>
+        <rect x="21" y="48" width="13" height="25" rx="5"/>
+        <rect x="66" y="48" width="13" height="25" rx="5"/>
+      </g>
+    </svg>
+
+    <h2>RECS SESSIONS<span>.</span></h2>
+
+    <div class="sessions-coming-soon">
+      COMING SOON
+    </div>
+
+    <div class="sessions-divider"></div>
+
+    <p>
+      Guest selectors. Curated listening experiences.
+      Stories behind the records.
+    </p>
+
+    <div class="sessions-tagline">
+      A new way to experience music.
+    </div>
+
+  </div>
+</section>
 </main>
 <footer>Discover. Preview. Save. Repeat.</footer>
   <!-- ===== BOTTOM MUSIC PLAYER ===== -->
@@ -2697,15 +2741,35 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
     </svg>
     <span>Discover</span>
   </button>
-
-  <button id="navDig" class="bottom-nav-camera"
-          type="button" aria-label="Open Dig Mode">
+  <button id="navManualDig" class="bottom-nav-item"
+          type="button" aria-label="Open Dig Mode to find an artist or album">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M10 3H3V10 M22 3H29V10 M3 22V29H10 M29 22V29H22"
+            stroke-width="2.3"
+            stroke-linecap="round"/>
+      <circle cx="16" cy="16" r="9" stroke-width="1.8"/>
+      <circle cx="16" cy="16" r="5" stroke-width="1.4"/>
+      <circle cx="16" cy="16" r="1.5"
+              fill="currentColor" stroke="none"/>
+    </svg>
+    <span>DIG</span>
+  </button>
+ <button id="navDig" class="bottom-nav-camera"
+        type="button" aria-label="Scan a record cover">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/>
       <circle cx="12" cy="13" r="5"/>
     </svg>
   </button>
-
+  <button id="navSessions" class="bottom-nav-item"
+          type="button" aria-label="Sessions">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 13V11a9 9 0 0 1 18 0v2"/>
+      <rect x="2" y="12" width="5" height="9" rx="2"/>
+      <rect x="17" y="12" width="5" height="9" rx="2"/>
+    </svg>
+    <span>Sessions</span>
+  </button>
   <button id="navCrate" class="bottom-nav-item"
           type="button" aria-label="My Crate">
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -3128,7 +3192,7 @@ function getDiscoveryBrowseQueue() {
   function scrollToPlayingCard() {
   if (!playing) return;
   if (activeDigPlaybackQueue !== null) return;
-  if (!$("digView").hidden) return;
+ if ($("musicView").hidden) return;
 
   const q = $("search").value.trim().toLowerCase();
   const g = $("genre").value.toLowerCase();
@@ -3776,15 +3840,24 @@ $("genre").onchange = () => {
    /* ===== BOTTOM NAVIGATION STATE ===== */
 
 function updateBottomNavigation() {
+  const sessionsOpen = !$("sessionsView").hidden;
   const digOpen = !$("digView").hidden;
 
-  const activeDestination = digOpen
-    ? "navDig"
-    : tab === "saved"
-      ? "navCrate"
-      : "navDiscover";
+  const activeDestination = sessionsOpen
+    ? "navSessions"
+    : digOpen
+      ? "navManualDig"
+      : tab === "saved"
+        ? "navCrate"
+        : "navDiscover";
 
-  ["navDiscover", "navDig", "navCrate"].forEach(id => {
+  [
+    "navDiscover",
+    "navManualDig",
+    "navDig",
+    "navSessions",
+    "navCrate"
+  ].forEach(id => {
     const button = $(id);
     const isActive = id === activeDestination;
 
@@ -3797,18 +3870,17 @@ function updateBottomNavigation() {
     }
   });
 }
-
 /* ===== END BOTTOM NAVIGATION STATE ===== */ 
   function setDigMode(open) {
     if (!open) {
   resetDigScan(true);
 }
+      $("sessionsView").hidden = true;
   $("musicView").hidden = open;
   $("digView").hidden = !open;
 updateBottomNavigation();
  document.querySelector(".category-bar").style.display =
     open ? "none" : "";
-    $("discoveryToolbar").hidden = open;
     document.querySelector(".header-top").style.paddingBottom =
     open ? "14px" : "";
 
@@ -3837,7 +3909,7 @@ updateToolbarVisibility();
 $("digIcon").addEventListener("click", () => {
   setDigMode($("digView").hidden);
 });
-  $("startDigging").addEventListener("click", () => {
+$("navManualDig").addEventListener("click", () => {
   setDigMode(true);
 });
 
@@ -3871,7 +3943,26 @@ updateBottomNavigation();
 $("navDiscover").addEventListener("click", () => {
   $("homeLogo").click();
 });
+$("navSessions").addEventListener("click", () => {
+  if (!$("sessionsView").hidden) return;
 
+  setDigMode(false);
+
+  $("musicView").hidden = true;
+  $("digView").hidden = true;
+  $("sessionsView").hidden = false;
+
+  document.querySelector(".category-bar").style.display = "none";
+  document.querySelector(".header-top").style.paddingBottom = "14px";
+
+  updateBottomNavigation();
+  updateToolbarVisibility();
+
+  window.scrollTo({
+    top: 0,
+    behavior: "instant"
+  });
+});
 $("navDig").addEventListener("click", () => {
   if ($("digView").hidden) {
     setDigMode(true);
@@ -3881,7 +3972,7 @@ $("navDig").addEventListener("click", () => {
 });
 
 $("navCrate").addEventListener("click", () => {
-  if (!$("digView").hidden) {
+  if (!$("digView").hidden || !$("sessionsView").hidden) {
     setDigMode(false);
   }
 
