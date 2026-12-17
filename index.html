@@ -3343,6 +3343,7 @@ let discoveryView =
 let physicalCrateAlbums = [];
 let physicalCrateIndex = 0;
 let physicalCrateActiveKey = "";
+  let physicalCrateCategory = "";
 let tab = localStorage.getItem("recs-browse-category") || "all";
 
 if (!["all", "new", "artist", "old", "saved"].includes(tab)) {
@@ -3829,7 +3830,13 @@ function buildPhysicalCrateAlbums(sourceTracks) {
 }
   // Physical Record Crate — update collection and preserve selection
 function updatePhysicalCrateAlbums(sourceTracks) {
-  const previousKey = physicalCrateActiveKey;
+  const categoryChanged = physicalCrateCategory !== tab;
+
+  const previousKey = categoryChanged
+    ? ""
+    : physicalCrateActiveKey;
+
+  physicalCrateCategory = tab;
 
   physicalCrateAlbums = buildPhysicalCrateAlbums(sourceTracks);
 
