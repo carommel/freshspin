@@ -2591,46 +2591,23 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 .crate-side {
   position: absolute;
-  top: 40%;
-  bottom: 12%;
-  width: 13%;
   z-index: 3;
-  background:
-    repeating-linear-gradient(
-      3deg,
-      transparent 0px,
-      transparent 7px,
-      rgba(0, 0, 0, 0.08) 8px,
-      transparent 10px
-    ),
-    linear-gradient(
-      180deg,
-      #805b3b 0%,
-      #5a3a24 45%,
-      #362116 100%
-    );
   pointer-events: none;
 }
 
 .crate-side-left {
-  left: 5%;
-  clip-path: polygon(
-    62% 0%,
-    100% 0%,
-    100% 100%,
-    0% 100%
-  );
+  left: 0;
+  bottom: 0;
+  width: 27%;
+  height: 72%;
+  background-image: url("./assets/crate/bin-left-wall.webp");
+  background-size: contain;
+  background-position: right bottom;
+  background-repeat: no-repeat;
 }
 
 .crate-side-right {
-  right: 5%;
-  clip-path: polygon(
-    0% 0%,
-    38% 0%,
-    100% 100%,
-    0% 100%
-  );
-  filter: brightness(0.78);
+  display: none;
 }
   /* Physical Record Crate — foreground panel */
 
