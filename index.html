@@ -2507,32 +2507,7 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .crate-back {
-  position: absolute;
-  left: 13%;
-  right: 13%;
-  top: 40%;
-  bottom: 12%;
-  z-index: 1;
-  box-sizing: border-box;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      transparent 0px,
-      transparent 24px,
-      rgba(0, 0, 0, 0.18) 25px,
-      transparent 27px
-    ),
-    linear-gradient(
-      180deg,
-      #60412b 0%,
-      #392419 55%,
-      #21150e 100%
-    );
-  border: 5px solid #65452e;
-  box-shadow:
-    inset 0 8px 20px rgba(0, 0, 0, 0.65),
-    0 10px 24px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
+  display: none;
 }
   /* Physical Record Crate — album sleeves */
 
@@ -3862,8 +3837,8 @@ function renderPhysicalCrate() {
     record.className = "crate-record";
 
     record.style.setProperty(
-      "--record-top", `${24 - depth * 3}%`
-    );
+  "--record-top", `${18 - depth * 3}%`
+);
 
     record.style.setProperty(
       "--record-width", `${76 - depth * 3}%`
