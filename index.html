@@ -2545,7 +2545,7 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 .crate-record {
   position: absolute;
-  left: 50%;
+  left: 54%;
   top: var(--record-top, 20%);
   width: var(--record-width, 70%);
   aspect-ratio: 1 / 1;
@@ -2557,9 +2557,10 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   background: #29251f;
   overflow: hidden;
   transform-origin: center bottom;
-  transform:
-    translateX(-50%)
-    rotateX(var(--record-tilt, 8deg));
+transform:
+  translateX(-50%)
+  skewY(-7deg)
+  rotateX(var(--record-tilt, 8deg));
   box-shadow:
     0 3px 8px rgba(0, 0, 0, 0.45),
     0 12px 24px rgba(0, 0, 0, 0.25);
