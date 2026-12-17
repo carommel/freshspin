@@ -2334,7 +2334,9 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  margin: 4px 0 8px;
+  margin: 0 -16px;
+  padding: 4px 16px 8px;
+  background: #090909;
 }
 
 .view-toggle-group {
@@ -2539,19 +2541,6 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 </div>
   
 
-
-<div class="filters" id="headerFilters">
-  <input id="search"
-         placeholder="Search music..."
-         aria-label="Search music">
-</div>
-</div>
-  
-</header>
-
-<main>
-
-<div id="musicView">
 <div id="discoveryViewToggle" class="discovery-view-toggle" hidden>
   <div class="view-toggle-group"
        role="group"
@@ -2597,6 +2586,19 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
   </div>
 </div>
+<div class="filters" id="headerFilters">
+  <input id="search"
+         placeholder="Search music..."
+         aria-label="Search music">
+</div>
+</div>
+  
+</header>
+
+<main>
+
+<div id="musicView">
+
  <div id="status" role="status">Loading music...</div>
 
   <div id="feed"></div>
@@ -3418,7 +3420,8 @@ window.scrollTo({
   const isPhysicalCrate =
     !isSavedView && discoveryView === "crate";
 
-  $("discoveryViewToggle").hidden = isSavedView;
+ $("discoveryViewToggle").hidden =
+  isSavedView || $("musicView").hidden;
 
   $("feed").hidden = isPhysicalCrate;
   $("physicalCrateView").hidden = !isPhysicalCrate;
@@ -4096,6 +4099,7 @@ function updateBottomNavigation() {
       $("sessionsView").hidden = true;
   $("musicView").hidden = open;
   $("digView").hidden = !open;
+    updateDiscoveryView();
 updateBottomNavigation();
  document.querySelector(".category-bar").style.display =
     open ? "none" : "";
@@ -4169,7 +4173,7 @@ $("navSessions").addEventListener("click", () => {
   $("musicView").hidden = true;
   $("digView").hidden = true;
   $("sessionsView").hidden = false;
-
+updateDiscoveryView();
   document.querySelector(".category-bar").style.display = "none";
   document.querySelector(".header-top").style.paddingBottom = "14px";
 
@@ -5766,6 +5770,8 @@ fetch("./data/library.json")
 
   $("feed").innerHTML =
     "<p>We couldn't load the music library. Please try again later.</p>";
+
+  updateDiscoveryView();
 });
   
 
@@ -5868,7 +5874,8 @@ if (
 }
 initializeLikesUser();
   restoreDigSession();
-  updateBottomNavigation();
+updateDiscoveryView();
+updateBottomNavigation();
 $("bottomNav").hidden = false;
   /* ===== DYNAMIC PLAYER DOCK SPACING ===== */
 
