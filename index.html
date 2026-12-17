@@ -2452,24 +2452,20 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 .crate-shop-background {
   position: absolute;
-  inset: -8px;
+  inset: 0;
   z-index: 0;
-  background-color: #302219;
+  background-color: #211810;
   background-image:
     linear-gradient(
       180deg,
-      rgba(20, 13, 8, 0.12),
-      rgba(20, 13, 8, 0.45)
+      transparent 0%,
+      rgba(33, 24, 16, 0.15) 25%,
+      #211810 65%
     ),
-    radial-gradient(
-      ellipse at 50% 15%,
-      #8b6540 0%,
-      #493323 45%,
-      #211810 100%
-    );
-  background-size: cover;
-  background-position: center;
-  filter: blur(4px);
+    url("./assets/crate/shop-background.webp");
+  background-size: 100% 100%, 100% auto;
+  background-position: center, center top;
+  background-repeat: no-repeat;
   pointer-events: none;
 }
 
