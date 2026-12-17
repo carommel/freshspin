@@ -2399,39 +2399,308 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   outline-offset: 3px;
   z-index: 1;
 }
-  /* Temporary Physical Record Crate container */
+ /* Physical Record Crate — visibility */
 
 #feed[hidden],
-#physicalCrateView[hidden] {
+#physicalCrateView[hidden],
+#physicalCrateScene[hidden],
+#physicalCrateEmpty[hidden] {
   display: none !important;
 }
+  /* Physical Record Crate — scene layout */
 
-.physical-crate-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 340px;
-  padding: 32px 20px;
+#physicalCrateView {
+  width: 100%;
+  min-width: 0;
   box-sizing: border-box;
+}
+
+.physical-crate-scene {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 340px;
+  aspect-ratio: 4 / 5;
+  max-height: 680px;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: #211810;
+}
+
+.crate-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.crate-empty {
+  padding: 60px 20px;
   text-align: center;
-  background: #111111;
-  border: 1px solid #292929;
-}
-
-.physical-crate-placeholder h2 {
-  margin: 0 0 12px;
-  color: #F5F1E8;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.physical-crate-placeholder p {
-  margin: 0;
   color: #aaaaaa;
   font-size: 14px;
   line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .physical-crate-scene {
+    aspect-ratio: 3 / 4;
+    min-height: 340px;
+    max-height: 580px;
+  }
+}
+  /* Physical Record Crate — shop atmosphere */
+
+.crate-shop-background {
+  position: absolute;
+  inset: -8px;
+  z-index: 0;
+  background-color: #302219;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(20, 13, 8, 0.12),
+      rgba(20, 13, 8, 0.45)
+    ),
+    radial-gradient(
+      ellipse at 50% 15%,
+      #8b6540 0%,
+      #493323 45%,
+      #211810 100%
+    );
+  background-size: cover;
+  background-position: center;
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+.crate-ambient-light {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(
+      ellipse at 50% 8%,
+      rgba(235, 177, 100, 0.18),
+      transparent 65%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 40%,
+      rgba(12, 8, 5, 0.45) 100%
+    );
+  pointer-events: none;
+}
+  /* Physical Record Crate — rear structure */
+
+.crate-floor-shadow {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 5%;
+  height: 12%;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0.35) 45%,
+    transparent 75%
+  );
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.crate-back {
+  position: absolute;
+  left: 13%;
+  right: 13%;
+  top: 40%;
+  bottom: 12%;
+  z-index: 1;
+  box-sizing: border-box;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 24px,
+      rgba(0, 0, 0, 0.18) 25px,
+      transparent 27px
+    ),
+    linear-gradient(
+      180deg,
+      #60412b 0%,
+      #392419 55%,
+      #21150e 100%
+    );
+  border: 5px solid #65452e;
+  box-shadow:
+    inset 0 8px 20px rgba(0, 0, 0, 0.65),
+    0 10px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+  /* Physical Record Crate — album sleeves */
+
+.crate-record-stack {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  perspective: 1000px;
+}
+
+.crate-record {
+  position: absolute;
+  left: 50%;
+  top: var(--record-top, 20%);
+  width: var(--record-width, 70%);
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  border-radius: 1px;
+  background: #29251f;
+  overflow: hidden;
+  transform-origin: center bottom;
+  transform:
+    translateX(-50%)
+    rotateX(var(--record-tilt, 8deg));
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.45),
+    0 12px 24px rgba(0, 0, 0, 0.25);
+  z-index: var(--record-layer, 1);
+  pointer-events: none;
+}
+
+.crate-record img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.crate-record.is-front {
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.crate-record.is-front:focus-visible {
+  outline: 2px solid #c8a45d;
+  outline-offset: 3px;
+}
+  /* Physical Record Crate — wooden side panels */
+
+.crate-side {
+  position: absolute;
+  top: 40%;
+  bottom: 12%;
+  width: 13%;
+  z-index: 3;
+  background:
+    repeating-linear-gradient(
+      3deg,
+      transparent 0px,
+      transparent 7px,
+      rgba(0, 0, 0, 0.08) 8px,
+      transparent 10px
+    ),
+    linear-gradient(
+      180deg,
+      #805b3b 0%,
+      #5a3a24 45%,
+      #362116 100%
+    );
+  pointer-events: none;
+}
+
+.crate-side-left {
+  left: 5%;
+  clip-path: polygon(
+    62% 0%,
+    100% 0%,
+    100% 100%,
+    0% 100%
+  );
+}
+
+.crate-side-right {
+  right: 5%;
+  clip-path: polygon(
+    0% 0%,
+    38% 0%,
+    100% 100%,
+    0% 100%
+  );
+  filter: brightness(0.78);
+}
+  /* Physical Record Crate — foreground panel */
+
+.crate-front {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 9%;
+  height: 24%;
+  z-index: 4;
+  box-sizing: border-box;
+  background:
+    repeating-linear-gradient(
+      2deg,
+      transparent 0px,
+      transparent 5px,
+      rgba(0, 0, 0, 0.09) 6px,
+      transparent 8px
+    ),
+    linear-gradient(
+      180deg,
+      #89613e 0%,
+      #69462e 35%,
+      #51331f 100%
+    );
+  border-top: 4px solid #a27a50;
+  border-bottom: 4px solid #342015;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 220, 170, 0.12),
+    inset 0 -8px 15px rgba(0, 0, 0, 0.25),
+    0 10px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.crate-handle {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 24%;
+  height: 13%;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: #21150e;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.85),
+    0 1px 1px rgba(220, 175, 120, 0.25);
+}
+
+.crate-brand {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #e4d2b4;
+  font-size: clamp(13px, 4vw, 23px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.6px;
+  opacity: 0.85;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.crate-brand .gold {
+  color: #c8a45d;
 }
 </style>
 </head>
@@ -2613,10 +2882,55 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
          aria-label="Physical Record Crate"
          hidden>
 
-  <div class="physical-crate-placeholder">
-    <h2>PHYSICAL RECORD CRATE<span class="gold">.</span></h2>
-    <p>A new way to dig through music.</p>
+  <div class="physical-crate-scene"
+     id="physicalCrateScene">
+
+  <div class="crate-shop-background"
+       aria-hidden="true"></div>
+
+  <div class="crate-ambient-light"
+       aria-hidden="true"></div>
+
+  <div class="crate-stage">
+
+    <div class="crate-floor-shadow"
+         aria-hidden="true"></div>
+
+    <div class="crate-back"
+         aria-hidden="true"></div>
+
+    <div class="crate-record-stack"
+         id="physicalCrateRecords"></div>
+
+    <div class="crate-side crate-side-left"
+         aria-hidden="true"></div>
+
+    <div class="crate-side crate-side-right"
+         aria-hidden="true"></div>
+
+    <div class="crate-front"
+         aria-hidden="true">
+
+      <div class="crate-handle"></div>
+
+      <div class="crate-brand">
+        <span>RECS</span>
+        <span>N’</span>
+        <span>EFFECT<span class="gold">.</span></span>
+      </div>
+
+    </div>
+
   </div>
+
+</div>
+
+<div class="crate-empty"
+     id="physicalCrateEmpty"
+     role="status"
+     hidden>
+  No records available in this category.
+</div>
 
 </section>
 </div>
@@ -3014,6 +3328,7 @@ render();
 
 
 let tracks = [];
+  let musicLibraryState = "loading";
   const digTracks = new Map();
   let currentDigAlbumQueue = [];
 let activeDigPlaybackQueue = null;
@@ -3024,6 +3339,10 @@ let discoveryView =
   localStorage.getItem(DISCOVERY_VIEW_KEY) === "crate"
     ? "crate"
     : "feed";
+  // Physical Record Crate — browsing state
+let physicalCrateAlbums = [];
+let physicalCrateIndex = 0;
+let physicalCrateActiveKey = "";
 let tab = localStorage.getItem("recs-browse-category") || "all";
 
 if (!["all", "new", "artist", "old", "saved"].includes(tab)) {
@@ -3421,6 +3740,202 @@ window.scrollTo({
   behavior: "smooth"
 });
 }
+  // Physical Record Crate — album metadata extraction
+function getPhysicalCrateAlbumMetadata(track) {
+  const description = String(track.description || "").trim();
+  const artist = String(track.artist || "").trim();
+  const artwork = safeURL(track.artwork) || "";
+
+  let albumId = "";
+  let albumTitle = "";
+  let releaseYear = "";
+
+  try {
+    const url = new URL(String(track.listenUrl || ""));
+
+    if (url.hostname === "music.apple.com") {
+      const match = url.pathname.match(
+        /\/album\/(?:[^/]+\/)?(\d+)\/?$/
+      );
+
+      if (match) {
+        albumId = match[1];
+      }
+    }
+  } catch {
+    // Album ID unavailable.
+  }
+
+  const metadata = description.match(
+    /^(\d{4})\s*·\s*(.+)$/
+  );
+
+  if (metadata) {
+    releaseYear = metadata[1];
+    albumTitle = metadata[2].trim();
+  }
+
+  const key = albumId
+    ? "apple-album:" + albumId
+    : "track:" + trackId(track);
+
+  return {
+    key,
+    albumId,
+    albumTitle,
+    artist,
+    releaseYear,
+    artwork,
+    genre: String(track.genre || ""),
+    category: String(track.category || "")
+  };
+}
+  // Physical Record Crate — group Discovery tracks by album
+function buildPhysicalCrateAlbums(sourceTracks) {
+  const albums = new Map();
+
+  for (const track of sourceTracks) {
+    const metadata = getPhysicalCrateAlbumMetadata(track);
+
+    if (!albums.has(metadata.key)) {
+      albums.set(metadata.key, {
+        ...metadata,
+        featuredTracks: []
+      });
+    }
+
+    const album = albums.get(metadata.key);
+
+    if (!album.artwork && metadata.artwork) {
+      album.artwork = metadata.artwork;
+    }
+
+    if (!album.albumTitle && metadata.albumTitle) {
+      album.albumTitle = metadata.albumTitle;
+    }
+
+    if (!album.releaseYear && metadata.releaseYear) {
+      album.releaseYear = metadata.releaseYear;
+    }
+
+    if (!album.featuredTracks.some(
+      t => trackId(t) === trackId(track)
+    )) {
+      album.featuredTracks.push(track);
+    }
+  }
+
+  return Array.from(albums.values());
+}
+  // Physical Record Crate — update collection and preserve selection
+function updatePhysicalCrateAlbums(sourceTracks) {
+  const previousKey = physicalCrateActiveKey;
+
+  physicalCrateAlbums = buildPhysicalCrateAlbums(sourceTracks);
+
+  if (physicalCrateAlbums.length === 0) {
+    physicalCrateIndex = 0;
+    physicalCrateActiveKey = "";
+    return;
+  }
+
+  const preservedIndex = physicalCrateAlbums.findIndex(
+    album => album.key === previousKey
+  );
+
+  physicalCrateIndex =
+    preservedIndex >= 0 ? preservedIndex : 0;
+
+  physicalCrateActiveKey =
+    physicalCrateAlbums[physicalCrateIndex].key;
+}
+  // Physical Record Crate — render album sleeves
+function renderPhysicalCrate() {
+  const stack = $("physicalCrateRecords");
+  const emptyState = $("physicalCrateEmpty");
+
+  const hasAlbums =
+    musicLibraryState === "ready" &&
+    physicalCrateAlbums.length > 0;
+
+  $("physicalCrateScene").hidden = !hasAlbums;
+  emptyState.hidden = hasAlbums;
+
+  stack.replaceChildren();
+
+  if (!hasAlbums) {
+    if (musicLibraryState === "loading") {
+      emptyState.textContent = "Loading records...";
+    } else if (musicLibraryState === "error") {
+      emptyState.textContent =
+        "We couldn't load the music library. Please try again later.";
+    } else {
+      emptyState.textContent =
+        "No records available in this category.";
+    }
+
+    return;
+  }
+
+  const visibleAlbums = physicalCrateAlbums.slice(
+    physicalCrateIndex,
+    physicalCrateIndex + 5
+  );
+
+  for (let depth = visibleAlbums.length - 1; depth >= 0; depth--) {
+    const album = visibleAlbums[depth];
+    const record = document.createElement(
+      depth === 0 ? "button" : "div"
+    );
+
+    record.className = "crate-record";
+
+    record.style.setProperty(
+      "--record-top", `${24 - depth * 3}%`
+    );
+
+    record.style.setProperty(
+      "--record-width", `${76 - depth * 3}%`
+    );
+
+    record.style.setProperty(
+      "--record-tilt", `${8 + depth * 2}deg`
+    );
+
+    record.style.setProperty(
+      "--record-layer", String(5 - depth)
+    );
+
+    const albumLabel = [
+      album.albumTitle || "Untitled album",
+      album.artist
+    ].filter(Boolean).join(" — ");
+
+    if (depth === 0) {
+      record.type = "button";
+      record.classList.add("is-front");
+      record.setAttribute("aria-label", albumLabel);
+    } else {
+      record.setAttribute("aria-hidden", "true");
+    }
+
+    if (album.artwork) {
+      const image = document.createElement("img");
+      image.src = album.artwork;
+      image.alt = depth === 0 ? albumLabel : "";
+      image.draggable = false;
+      image.decoding = "async";
+
+      image.addEventListener("error", () => {
+        image.remove();
+      }, { once: true });
+
+      record.appendChild(image);
+    }
+
+    stack.appendChild(record);
+  }
+}
   function updateDiscoveryView() {
   const isSavedView = tab === "saved";
   const isPhysicalCrate =
@@ -3448,9 +3963,10 @@ window.scrollTo({
     "aria-pressed", String(isPhysicalCrate)
   );
 
-  if (isPhysicalCrate) {
+   if (isPhysicalCrate) {
     $("status").hidden = true;
     $("more").style.display = "none";
+    renderPhysicalCrate();
   }
 }
 function render() {
@@ -3470,7 +3986,9 @@ function render() {
       searchable.includes(q)
     );
   });
-
+if (tab !== "saved") {
+  updatePhysicalCrateAlbums(filtered);
+}
   const shown = filtered.slice(0, visibleCount);
 
  $("status").textContent =
@@ -5765,11 +6283,13 @@ fetch("./data/library.json")
       }
     });
 
-    tracks = [...unique.values()].sort(newestFirst);
+       tracks = [...unique.values()].sort(newestFirst);
+    musicLibraryState = "ready";
     render();
   })
   .catch(error => {
-  console.error(error);
+    musicLibraryState = "error";
+    console.error(error);
 
   $("status").hidden = false;
   $("status").textContent = "Music library unavailable";
