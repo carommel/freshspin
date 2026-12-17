@@ -3977,6 +3977,25 @@ function renderPhysicalCrate() {
   }
 }
 function render() {
+  if (tab !== "saved" && musicLibraryState !== "ready") {
+    const isLoading = musicLibraryState === "loading";
+
+    $("status").textContent = isLoading
+      ? "Loading music..."
+      : "Music library unavailable";
+
+    $("status").hidden = false;
+
+    $("feed").innerHTML = isLoading
+      ? ""
+      : "<p>We couldn't load the music library. Please try again later.</p>";
+
+    $("more").style.display = "none";
+
+    updateDiscoveryView();
+    return;
+  }
+
   const q = $("search").value.trim().toLowerCase();
   const g = $("genre").value.toLowerCase();
 
