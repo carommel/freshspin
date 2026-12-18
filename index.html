@@ -2422,7 +2422,7 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   isolation: isolate;
    width: min(100%, var(--crate-fit-width, 100%));
   max-width: 505px;
-  aspect-ratio: 1081 / 1455;
+   aspect-ratio: 1 / 1;
   margin: 0 auto;
   overflow: hidden;
   box-sizing: border-box;
@@ -2450,10 +2450,10 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   pointer-events: none;
   z-index: 4;
 
-  clip-path: polygon(
-    0% 71.4%,
-    27.2% 83.2%,
-    100% 70.8%,
+   clip-path: polygon(
+    0% 45.8%,
+    33.2% 77.3%,
+    100% 62.7%,
     100% 100%,
     0% 100%
   );
@@ -2489,19 +2489,18 @@ html.crate-stationary body {
   pointer-events: none;
 
   clip-path: polygon(
-    11.3% 34.5%,
-    93.9% 28.7%,
-    98% 70.8%,
-    27.2% 83.2%,
-    18% 79%
+    27.3% 30.5%,
+    91.7% 24.7%,
+    94.9% 63.5%,
+    33.2% 77.3%
   );
 }
 
 .crate-record {
   position: absolute;
-  left: 11.2%;
-  top: 34.5%;
-  width: 82.7%;
+  left: 27.25%;
+  top: 30.4%;
+  width: 64.5%;
   aspect-ratio: 1 / 1;
 
   padding: 0;
@@ -2514,14 +2513,13 @@ html.crate-stationary body {
 
   transform-origin: top left;
   transform: matrix(
-    1, -0.096,
-    0.105, 0.96,
+    1, -0.089,
+    0.12, 0.96,
     0, 0
   );
 
   pointer-events: none;
 }
-
 .crate-record:not(.is-front) {
   display: none;
 }
@@ -2669,14 +2667,14 @@ html.crate-stationary body {
   from {
     transform:
       translateY(12%)
-      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+      matrix(1, -0.089, 0.12, 0.96, 0, 0);
     opacity: 0.75;
   }
 
   to {
     transform:
       translateY(0)
-      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+      matrix(1, -0.089, 0.12, 0.96, 0, 0);
     opacity: 1;
   }
 }
@@ -2685,14 +2683,14 @@ html.crate-stationary body {
   from {
     transform:
       translateY(0)
-      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+      matrix(1, -0.089, 0.12, 0.96, 0, 0);
     opacity: 1;
   }
 
   to {
     transform:
       translateY(-12%)
-      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+      matrix(1, -0.089, 0.12, 0.96, 0, 0);
     opacity: 0;
   }
 }
@@ -2701,14 +2699,14 @@ html.crate-stationary body {
   from {
     transform:
       translateY(-12%)
-      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+      matrix(1, -0.089, 0.12, 0.96, 0, 0);
     opacity: 0.75;
   }
 
   to {
     transform:
       translateY(0)
-      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+      matrix(1, -0.089, 0.12, 0.96, 0, 0);
     opacity: 1;
   }
 }
@@ -2717,18 +2715,17 @@ html.crate-stationary body {
   from {
     transform:
       translateY(0)
-      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+      matrix(1, -0.089, 0.12, 0.96, 0, 0);
     opacity: 1;
   }
 
   to {
     transform:
       translateY(12%)
-      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+      matrix(1, -0.089, 0.12, 0.96, 0, 0);
     opacity: 0;
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .crate-record.enter-next,
   .crate-record.exit-next,
@@ -2749,6 +2746,8 @@ html.crate-stationary body {
   display: grid;
   place-items: center;
   isolation: isolate;
+  padding-top: 52px;
+  box-sizing: border-box;
 }
 
 .crate-sleeve-overlay[hidden] {
@@ -2775,7 +2774,7 @@ html.crate-stationary body {
 .crate-pulled-sleeve {
   position: relative;
   z-index: 1;
-  width: 86%;
+    width: min(86%, calc(100% - 64px));
   max-width: 440px;
   aspect-ratio: 1 / 1;
   box-sizing: border-box;
@@ -2838,7 +2837,7 @@ html.crate-stationary body {
 
 @media (max-width: 600px) {
   .crate-pulled-sleeve {
-    width: 88%;
+    width: min(88%, calc(100% - 64px));
   }
 }
 
@@ -3027,7 +3026,7 @@ html.crate-stationary body {
        id="physicalCrateScene">
 
     <img class="crate-scene-image"
-         src="./assets/crate/crate-scene-reference-v2.webp"
+         src="./assets/crate/crate-scene-square-v1.webp"
          alt=""
          aria-hidden="true"
          draggable="false">
@@ -3036,7 +3035,7 @@ html.crate-stationary body {
          id="physicalCrateRecords"></div>
 
     <img class="crate-foreground"
-         src="./assets/crate/crate-scene-reference-v2.webp"
+         src="./assets/crate/crate-scene-square-v1.webp"
          alt=""
          aria-hidden="true"
          draggable="false">
@@ -4473,8 +4472,8 @@ function updateStationaryCrateLayout() {
   const availableHeight =
     availableBottom - sceneTop - 18;
 
-  const fitWidth = Math.floor(
-    availableHeight * (1081 / 1455)
+    const fitWidth = Math.floor(
+    availableHeight
   );
 
   const containerWidth =
