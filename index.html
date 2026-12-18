@@ -2534,8 +2534,15 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 .crate-record.is-front {
   pointer-events: auto;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.crate-record.is-front:active {
+  cursor: grabbing;
 }
 
 .crate-record.is-front:focus-visible {
@@ -3761,6 +3768,35 @@ function updatePhysicalCrateAlbums(sourceTracks) {
   physicalCrateActiveKey =
     physicalCrateAlbums[physicalCrateIndex].key;
 }
+  // Physical Record Crate — navigate between albums
+
+function movePhysicalCrate(direction) {
+  if (
+    musicLibraryState !== "ready" ||
+    physicalCrateAlbums.length === 0 ||
+    ![-1, 1].includes(direction)
+  ) {
+    return false;
+  }
+
+  const nextIndex = physicalCrateIndex + direction;
+
+  if (
+    nextIndex < 0 ||
+    nextIndex >= physicalCrateAlbums.length
+  ) {
+    return false;
+  }
+
+  physicalCrateIndex = nextIndex;
+
+  physicalCrateActiveKey =
+    physicalCrateAlbums[physicalCrateIndex].key;
+
+  renderPhysicalCrate();
+
+  return true;
+}
   // Physical Record Crate — render album sleeves
 function renderPhysicalCrate() {
   const stack = $("physicalCrateRecords");
@@ -3833,6 +3869,128 @@ record.dataset.wear =
 
   stack.appendChild(record);
 }
+  /* ===== PHYSICAL CRATE BROWSING GESTURES ===== */
+
+let physicalCrateGesture = null;
+let physicalCrateSuppressClick = false;
+
+$("physicalCrateRecords").addEventListener(
+  "pointerdown",
+  event => {
+    const record = event.target.closest(
+      ".crate-record.is-front"
+    );
+
+    if (
+      !record ||
+      !event.isPrimary ||
+      event.button !== 0
+    ) {
+      return;
+    }
+
+    physicalCrateSuppressClick = false;
+
+    physicalCrateGesture = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY
+    };
+
+    if (record.setPointerCapture) {
+      record.setPointerCapture(event.pointerId);
+    }
+  }
+);
+
+$("physicalCrateRecords").addEventListener(
+  "pointerup",
+  event => {
+    if (
+      !physicalCrateGesture ||
+      event.pointerId !== physicalCrateGesture.pointerId
+    ) {
+      return;
+    }
+
+    const deltaX =
+      event.clientX - physicalCrateGesture.startX;
+
+    const deltaY =
+      event.clientY - physicalCrateGesture.startY;
+
+    physicalCrateGesture = null;
+
+    const isVerticalSwipe =
+      Math.abs(deltaY) >= 45 &&
+      Math.abs(deltaY) > Math.abs(deltaX) * 1.2;
+
+    if (!isVerticalSwipe) return;
+
+    physicalCrateSuppressClick = true;
+
+    movePhysicalCrate(deltaY < 0 ? 1 : -1);
+  }
+);
+
+$("physicalCrateRecords").addEventListener(
+  "pointercancel",
+  () => {
+    physicalCrateGesture = null;
+  }
+);
+
+$("physicalCrateRecords").addEventListener(
+  "lostpointercapture",
+  () => {
+    physicalCrateGesture = null;
+  }
+);
+
+$("physicalCrateRecords").addEventListener(
+  "click",
+  event => {
+    if (physicalCrateSuppressClick && event.detail !== 0) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      physicalCrateSuppressClick = false;
+    }
+  },
+  true
+);
+$("physicalCrateRecords").addEventListener(
+  "keydown",
+  event => {
+    const record = event.target.closest(
+      ".crate-record.is-front"
+    );
+
+    if (!record) return;
+
+    if (
+      event.key !== "ArrowUp" &&
+      event.key !== "ArrowDown"
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const moved = movePhysicalCrate(
+      event.key === "ArrowUp" ? 1 : -1
+    );
+
+    if (moved) {
+      const nextRecord = $("physicalCrateRecords")
+        .querySelector(".crate-record.is-front");
+
+      nextRecord?.focus({
+        preventScroll: true
+      });
+    }
+  }
+);
+/* ===== END PHYSICAL CRATE BROWSING GESTURES ===== */
   function updateDiscoveryView() {
   const isSavedView = tab === "saved";
   const isPhysicalCrate =
