@@ -2734,6 +2734,110 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 /* ===== END PHYSICAL CRATE BROWSING ANIMATIONS ===== */
 /* ===== END DYNAMIC FRONT ALBUM SLEEVE ===== */
+  /* ===== PHYSICAL CRATE — PULLED-OUT SLEEVE ===== */
+
+.crate-sleeve-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.crate-sleeve-overlay[hidden] {
+  display: none !important;
+}
+
+/* Softly blurred record store and crate */
+
+.crate-sleeve-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(15, 10, 6, 0.22);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* Full-size centred album sleeve */
+
+.crate-pulled-sleeve {
+  position: relative;
+  z-index: 1;
+  width: 86%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box;
+}
+
+.crate-sleeve-front {
+  position: absolute;
+  inset: 0;
+  background: #201d19;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.crate-sleeve-front img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Return album to crate */
+
+.crate-sleeve-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(200, 164, 93, 0.4);
+  border-radius: 0;
+  background: rgba(15, 15, 15, 0.75);
+  color: #f5e8d0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.crate-sleeve-close svg {
+  width: 22px;
+  height: 22px;
+}
+
+.crate-sleeve-close:focus-visible {
+  outline: 2px solid #c8a45d;
+  outline-offset: 3px;
+}
+
+/* Mobile sleeve sizing */
+
+@media (max-width: 600px) {
+  .crate-pulled-sleeve {
+    width: 88%;
+  }
+
+  .crate-sleeve-close {
+    top: 10px;
+    right: 10px;
+  }
+}
+
+/* ===== END PHYSICAL CRATE — PULLED-OUT SLEEVE ===== */
 </style>
 </head>
 <body>
@@ -2931,9 +3035,51 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
          alt=""
          aria-hidden="true"
          draggable="false">
+ <!-- Physical Record Crate — pulled-out sleeve -->
 
+    <div id="crateSleeveOverlay"
+         class="crate-sleeve-overlay"
+         aria-label="Selected album"
+         hidden>
+
+      <div class="crate-sleeve-backdrop"
+           aria-hidden="true"></div>
+
+      <button id="crateSleeveClose"
+              class="crate-sleeve-close"
+              type="button"
+              aria-label="Return album to crate">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+
+      </button>
+
+      <div id="cratePulledSleeve"
+           class="crate-pulled-sleeve">
+
+        <div id="crateSleeveFront"
+             class="crate-sleeve-front">
+
+          <img id="crateSleeveArtwork"
+               alt=""
+               draggable="false">
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- End pulled-out sleeve -->
   </div>
-
+   
   <div class="crate-empty"
        id="physicalCrateEmpty"
        role="status"
@@ -3840,7 +3986,9 @@ function buildPhysicalCrateAlbums(sourceTracks) {
   // Physical Record Crate — update collection and preserve selection
 function updatePhysicalCrateAlbums(sourceTracks) {
   const categoryChanged = physicalCrateCategory !== tab;
-
+  if (categoryChanged) {
+    closePhysicalCrateSleeve(false);
+  }
   const previousKey = categoryChanged
     ? ""
     : physicalCrateActiveKey;
@@ -4094,6 +4242,13 @@ $("physicalCrateRecords").addEventListener(
       Math.abs(deltaY) >= 45 &&
       Math.abs(deltaY) > Math.abs(deltaX) * 1.2;
 
+      const isDrag =
+      Math.hypot(deltaX, deltaY) >= 12;
+
+    if (isDrag) {
+      physicalCrateSuppressClick = true;
+    }
+
     if (!isVerticalSwipe) return;
 
     physicalCrateSuppressClick = true;
@@ -4160,11 +4315,114 @@ $("physicalCrateRecords").addEventListener(
   }
 );
 /* ===== END PHYSICAL CRATE BROWSING GESTURES ===== */
+  /* ===== PHYSICAL CRATE — SLEEVE INTERACTION ===== */
+
+function openPhysicalCrateSleeve() {
+  const overlay = $("crateSleeveOverlay");
+
+  if (!overlay.hidden) return;
+
+  if (
+    musicLibraryState !== "ready" ||
+    $("physicalCrateView").hidden
+  ) {
+    return;
+  }
+
+  const album = physicalCrateAlbums[physicalCrateIndex];
+
+  if (!album) return;
+
+  const albumLabel = [
+    album.albumTitle || "Untitled album",
+    album.artist
+  ].filter(Boolean).join(" — ");
+
+  const artwork = $("crateSleeveArtwork");
+
+  artwork.alt = albumLabel;
+
+  if (album.artwork) {
+    artwork.src = album.artwork;
+  } else {
+    artwork.removeAttribute("src");
+  }
+
+  overlay.setAttribute("role", "group");
+  overlay.setAttribute("aria-label", albumLabel);
+
+  $("physicalCrateRecords").inert = true;
+
+  overlay.hidden = false;
+
+  $("crateSleeveClose").focus({
+    preventScroll: true
+  });
+}
+
+function closePhysicalCrateSleeve(restoreFocus = true) {
+  const overlay = $("crateSleeveOverlay");
+
+  if (overlay.hidden) return;
+
+  overlay.hidden = true;
+
+  $("physicalCrateRecords").inert = false;
+
+  if (restoreFocus) {
+    const frontRecord = $("physicalCrateRecords")
+      .querySelector(
+        ".crate-record.is-front:not(.crate-record-exiting)"
+      );
+
+    frontRecord?.focus({
+      preventScroll: true
+    });
+  }
+}
+
+/* Tap or click the front record */
+
+$("physicalCrateRecords").addEventListener(
+  "click",
+  event => {
+    const record = event.target.closest(
+      ".crate-record.is-front:not(.crate-record-exiting)"
+    );
+
+    if (!record) return;
+
+    openPhysicalCrateSleeve();
+  }
+);
+
+/* Return the record to the crate */
+
+$("crateSleeveClose").addEventListener(
+  "click",
+  () => closePhysicalCrateSleeve()
+);
+
+/* Close with the Escape key */
+
+$("crateSleeveOverlay").addEventListener(
+  "keydown",
+  event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closePhysicalCrateSleeve();
+    }
+  }
+);
+
+/* ===== END PHYSICAL CRATE — SLEEVE INTERACTION ===== */
   function updateDiscoveryView() {
   const isSavedView = tab === "saved";
   const isPhysicalCrate =
     !isSavedView && discoveryView === "crate";
-
+  if (!isPhysicalCrate || $("musicView").hidden) {
+    closePhysicalCrateSleeve(false);
+  }
  $("discoveryViewToggle").hidden =
   isSavedView || $("musicView").hidden;
 
@@ -4830,7 +5088,9 @@ $("genre").onchange = () => {
 function updateBottomNavigation() {
   const sessionsOpen = !$("sessionsView").hidden;
   const digOpen = !$("digView").hidden;
-
+  if (sessionsOpen || digOpen || tab === "saved") {
+    closePhysicalCrateSleeve(false);
+  }
   const activeDestination = sessionsOpen
     ? "navSessions"
     : digOpen
@@ -4906,6 +5166,7 @@ $("digBack").addEventListener("click", () => {
   setDigMode(false);
 });
   $("homeLogo").addEventListener("click", () => {
+      closePhysicalCrateSleeve(false);
   setDigMode(false);
 
   tab = "all";
