@@ -5383,17 +5383,7 @@ function showCrateRevealedRecord() {
   const album = nextAlbum || previousAlbum;
 
   if (!album) return;
-  /* Associate the sleeve with its featured discovery */
 
-  const featuredTrack = album.featuredTracks?.[0];
-
-  const sleevePlayButton = $("crateSleevePlay");
-
-  sleevePlayButton.dataset.trackId = featuredTrack
-    ? trackId(featuredTrack)
-    : "";
-
-  updateCrateSleevePlayButton();
   const record = document.createElement("div");
 
   record.className =
@@ -5445,7 +5435,17 @@ function openPhysicalCrateSleeve() {
   const album = physicalCrateAlbums[physicalCrateIndex];
 
   if (!album) return;
+  /* Associate the sleeve with its featured discovery */
 
+  const featuredTrack = album.featuredTracks?.[0];
+
+  const sleevePlayButton = $("crateSleevePlay");
+
+  sleevePlayButton.dataset.trackId = featuredTrack
+    ? trackId(featuredTrack)
+    : "";
+
+  updateCrateSleevePlayButton();
   const albumLabel = [
     album.albumTitle || "Untitled album",
     album.artist
