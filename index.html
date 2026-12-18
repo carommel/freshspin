@@ -2555,27 +2555,32 @@ html.crate-stationary body {
 }
 /* ===== CATEGORY-SPECIFIC SLEEVE WEAR ===== */
 
-.crate-record {
+.crate-record,
+.crate-sleeve-front {
   --sleeve-wear: 0.10;
   --sleeve-grain: 0.035;
 }
 
-.crate-record[data-wear="light"] {
+.crate-record[data-wear="light"],
+.crate-sleeve-front[data-wear="light"] {
   --sleeve-wear: 0.10;
   --sleeve-grain: 0.035;
 }
 
-.crate-record[data-wear="subtle"] {
+.crate-record[data-wear="subtle"],
+.crate-sleeve-front[data-wear="subtle"] {
   --sleeve-wear: 0.15;
   --sleeve-grain: 0.055;
 }
 
-.crate-record[data-wear="moderate"] {
+.crate-record[data-wear="moderate"],
+.crate-sleeve-front[data-wear="moderate"] {
   --sleeve-wear: 0.55;
   --sleeve-grain: 0.16;
 }
 
-.crate-record[data-wear="moderate"] img {
+.crate-record[data-wear="moderate"] img,
+.crate-sleeve-front[data-wear="moderate"] img {
   filter:
     saturate(0.90)
     brightness(0.96)
@@ -2584,7 +2589,8 @@ html.crate-stationary body {
 
 /* Worn cardboard edges and corners */
 
-.crate-record::before {
+.crate-record::before,
+.crate-sleeve-front::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -2624,7 +2630,8 @@ html.crate-stationary body {
 
 /* Fine matte cardboard grain */
 
-.crate-record::after {
+.crate-record::after,
+.crate-sleeve-front::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -4573,7 +4580,13 @@ function openPhysicalCrateSleeve() {
     album.albumTitle || "Untitled album",
     album.artist
   ].filter(Boolean).join(" — ");
+  const frontRecord = $("physicalCrateRecords")
+    .querySelector(
+      ".crate-record.is-front:not(.crate-record-exiting)"
+    );
 
+  $("crateSleeveFront").dataset.wear =
+    frontRecord?.dataset.wear || "light";
   const artwork = $("crateSleeveArtwork");
 
   artwork.alt = albumLabel;
