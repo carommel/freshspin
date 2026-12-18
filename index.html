@@ -2748,7 +2748,11 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 .crate-sleeve-overlay[hidden] {
   display: none !important;
 }
+/* Hide the front record while its sleeve is pulled out */
 
+.crate-record-stack[inert] {
+  visibility: hidden;
+}
 /* Softly blurred record store and crate */
 
 .crate-sleeve-backdrop {
@@ -2797,8 +2801,8 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 .crate-sleeve-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: -52px;
+  right: 0;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -2829,11 +2833,6 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 @media (max-width: 600px) {
   .crate-pulled-sleeve {
     width: 88%;
-  }
-
-  .crate-sleeve-close {
-    top: 10px;
-    right: 10px;
   }
 }
 
@@ -3044,7 +3043,8 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
       <div class="crate-sleeve-backdrop"
            aria-hidden="true"></div>
-
+      <div id="cratePulledSleeve"
+           class="crate-pulled-sleeve">
       <button id="crateSleeveClose"
               class="crate-sleeve-close"
               type="button"
@@ -3061,8 +3061,7 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
       </button>
 
-      <div id="cratePulledSleeve"
-           class="crate-pulled-sleeve">
+      <      </button>
 
         <div id="crateSleeveFront"
              class="crate-sleeve-front">
