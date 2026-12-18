@@ -3046,7 +3046,7 @@ html.crate-stationary body {
 
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
+  background: transparent;
   color: #ffffff;
 
   cursor: pointer;
@@ -3056,13 +3056,14 @@ html.crate-stationary body {
 .crate-sleeve-play svg {
   width: 42px;
   height: 42px;
+
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
 }
 
 .crate-sleeve-play:disabled {
-  opacity: 0.65;
+  opacity: 1;
   cursor: default;
 }
-
 /* Shared flip button styling */
 
 .crate-sleeve-flip-button {
@@ -3077,35 +3078,34 @@ html.crate-stationary body {
   padding: 0;
   flex-shrink: 0;
 
-  border: 1px solid rgba(200, 164, 93, 0.4);
-  border-radius: 0;
+  border: none;
+  border-radius: 50%;
 
-  background: rgba(15, 15, 15, 0.75);
-  color: #f5e8d0;
+  background: rgba(55, 55, 55, 0.78);
+  color: #c8a45d;
 
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
 .crate-sleeve-flip-button svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 
-/* Front face — bottom-right flip button */
+/* Front face — top-right flip button */
 
 #crateSleeveFlipToBack {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  top: clamp(8px, 3vw, 18px);
+  right: clamp(8px, 3vw, 18px);
 }
 
 /* Back face — top-right flip button */
 
 #crateSleeveFlipToFront {
   position: relative;
-  background: transparent;
-  border-color: transparent;
+  align-self: flex-start;
 }
 
 /* Keyboard accessibility */
@@ -3248,6 +3248,28 @@ html.crate-stationary body {
   }
 }
 /* ===== END PHYSICAL CRATE — TWO-SIDED SLEEVE ===== */
+  /* ===== PHYSICAL CRATE — REVEALED RECORD ===== */
+
+.crate-revealed-record-stack {
+  pointer-events: none;
+}
+
+.crate-revealed-record-stack[hidden] {
+  display: none !important;
+}
+
+.crate-revealed-record-stack[inert] {
+  visibility: visible;
+}
+
+.crate-revealed-record-stack
+.crate-record.crate-revealed-record {
+  display: block;
+  pointer-events: none;
+  cursor: default;
+}
+
+/* ===== END PHYSICAL CRATE — REVEALED RECORD ===== */
 </style>
 </head>
 <body>
@@ -3436,7 +3458,14 @@ html.crate-stationary body {
          alt=""
          aria-hidden="true"
          draggable="false">
+<!-- Record revealed behind the pulled-out sleeve -->
 
+<div class="crate-record-stack crate-revealed-record-stack"
+     id="crateRevealedRecordStack"
+     aria-hidden="true"
+     inert
+     hidden>
+</div>
     <div class="crate-record-stack"
          id="physicalCrateRecords"></div>
 
@@ -3523,11 +3552,8 @@ html.crate-stationary body {
                      stroke-linejoin="round"
                      aria-hidden="true">
 
-                  <path d="M20 8a8 8 0 1 0 0 8"/>
-                  <path d="M20 3v5h-5"/>
-                  <rect x="9" y="8"
-                        width="5" height="8" rx="0.5"/>
-
+                                   <path d="M3 8h18l-4-4m4 4-4 4"/>
+                  <path d="M21 16H3l4-4m-4 4 4 4"/>
                 </svg>
 
               </button>
@@ -3576,10 +3602,8 @@ html.crate-stationary body {
                        stroke-linejoin="round"
                        aria-hidden="true">
 
-                    <path d="M4 8a8 8 0 1 1 0 8"/>
-                    <path d="M4 3v5h5"/>
-                    <rect x="10" y="8"
-                          width="5" height="8" rx="0.5"/>
+                                      <path d="M3 8h18l-4-4m4 4-4 4"/>
+                    <path d="M21 16H3l4-4m-4 4 4 4"/>
 
                   </svg>
 
@@ -5295,6 +5319,69 @@ function populateCrateSleeveBack(album) {
 
   tracklist.scrollTop = 0;
 }
+  /* ===== PHYSICAL CRATE — REVEAL NEXT RECORD ===== */
+
+function clearCrateRevealedRecord() {
+  const layer = $("crateRevealedRecordStack");
+
+  layer.hidden = true;
+  layer.replaceChildren();
+}
+
+function showCrateRevealedRecord() {
+  clearCrateRevealedRecord();
+
+  const layer = $("crateRevealedRecordStack");
+
+  const nextAlbum = physicalCrateAlbums
+    .slice(physicalCrateIndex + 1)
+    .find(album => album.artwork);
+
+  const previousAlbum = physicalCrateAlbums
+    .slice(0, physicalCrateIndex)
+    .reverse()
+    .find(album => album.artwork);
+
+  const album = nextAlbum || previousAlbum;
+
+  if (!album) return;
+
+  const record = document.createElement("div");
+
+  record.className =
+    "crate-record crate-revealed-record";
+
+  const category = album.featuredTracks?.[0]?.category;
+
+  record.dataset.wear =
+    category === "old" ? "moderate" :
+    category === "artist" ? "subtle" :
+    "light";
+
+  const image = document.createElement("img");
+
+  image.alt = "";
+  image.draggable = false;
+
+  image.addEventListener("load", () => {
+    if (layer.contains(image)) {
+      layer.hidden = false;
+    }
+  }, { once: true });
+
+  image.addEventListener("error", () => {
+    if (layer.contains(image)) {
+      clearCrateRevealedRecord();
+    }
+  }, { once: true });
+
+  record.appendChild(image);
+  layer.appendChild(record);
+
+  image.src = album.artwork;
+}
+
+/* ===== END PHYSICAL CRATE — REVEAL NEXT RECORD ===== */
 function openPhysicalCrateSleeve() {
   const overlay = $("crateSleeveOverlay");
 
@@ -5338,9 +5425,11 @@ function openPhysicalCrateSleeve() {
   overlay.setAttribute("role", "group");
   overlay.setAttribute("aria-label", albumLabel);
 
-    resetCrateSleeveFlip();
+      resetCrateSleeveFlip();
 
   populateCrateSleeveBack(album);
+
+  showCrateRevealedRecord();
 
   $("physicalCrateRecords").inert = true;
 
@@ -5369,10 +5458,12 @@ function closePhysicalCrateSleeve(restoreFocus = true) {
 
   if (overlay.hidden) return;
 
-  function finishClose() {
+   function finishClose() {
     overlay.hidden = true;
 
     $("physicalCrateRecords").inert = false;
+
+    clearCrateRevealedRecord();
 
     if (restoreFocus) {
       const frontRecord = $("physicalCrateRecords")
