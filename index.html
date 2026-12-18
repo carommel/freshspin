@@ -3061,7 +3061,7 @@ html.crate-stationary body {
 }
 
 .crate-sleeve-play:disabled {
-  opacity: 1;
+  opacity: 0.35;
   cursor: default;
 }
 /* Shared flip button styling */
@@ -4388,8 +4388,46 @@ function updateToolbarVisibility() {
     );
   });
 }
+  /* ===== PHYSICAL CRATE — FRONT SLEEVE PLAYBACK ===== */
+
+function updateCrateSleevePlayButton() {
+  const button = $("crateSleevePlay");
+
+  if (!button) return;
+
+  const id = button.dataset.trackId || "";
+  const track = id ? getTrack(id) : null;
+
+  const canPlay =
+    !!track && !!safeURL(track.previewUrl);
+
+  const isPlaying =
+    canPlay &&
+    playing === id &&
+    !audio.paused;
+
+  button.disabled = !canPlay;
+
+  button.innerHTML = isPlaying
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3.5v17l14-8.5z"/></svg>';
+
+  button.setAttribute(
+    "aria-label",
+    !canPlay
+      ? "Featured song preview unavailable"
+      : isPlaying
+        ? "Pause featured song"
+        : playing === id
+          ? "Resume featured song"
+          : "Play featured song"
+  );
+}
+
+/* ===== END PHYSICAL CRATE — FRONT SLEEVE PLAYBACK ===== */
 function updateMiniPlayer() {
   updateDigTrackButtons();
+  updateCrateSleevePlayButton();
 
   if (!playing) {
     updateToolbarVisibility();
@@ -5345,7 +5383,17 @@ function showCrateRevealedRecord() {
   const album = nextAlbum || previousAlbum;
 
   if (!album) return;
+  /* Associate the sleeve with its featured discovery */
 
+  const featuredTrack = album.featuredTracks?.[0];
+
+  const sleevePlayButton = $("crateSleevePlay");
+
+  sleevePlayButton.dataset.trackId = featuredTrack
+    ? trackId(featuredTrack)
+    : "";
+
+  updateCrateSleevePlayButton();
   const record = document.createElement("div");
 
   record.className =
@@ -5514,6 +5562,61 @@ $("physicalCrateRecords").addEventListener(
     if (!record) return;
 
     openPhysicalCrateSleeve();
+  }
+);
+  /* Play or pause the featured discovery song */
+
+$("crateSleevePlay").addEventListener(
+  "click",
+  async event => {
+    event.stopPropagation();
+
+    const overlay = $("crateSleeveOverlay");
+    const button = $("crateSleevePlay");
+
+    if (
+      overlay.hidden ||
+      overlay.classList.contains("is-moving") ||
+      button.disabled
+    ) {
+      return;
+    }
+
+    const id = button.dataset.trackId || "";
+    const track = id ? getTrack(id) : null;
+
+    if (!track || !safeURL(track.previewUrl)) return;
+
+    /* Pause or resume the current song */
+
+    if (playing === id) {
+      if (audio.paused) {
+        try {
+          await audio.play();
+        } catch {
+          alert("Preview unavailable.");
+        }
+      } else {
+        audio.pause();
+      }
+
+      render();
+      updateMiniPlayer();
+      updateCrateSleevePlayButton();
+      return;
+    }
+
+    /* Start a new Discovery playback queue */
+
+    activeDiscoveryPlaybackQueue = [
+      ...getDiscoveryBrowseQueue()
+    ];
+
+    activeDigPlaybackQueue = null;
+
+    await playTrackById(id);
+
+    updateCrateSleevePlayButton();
   }
 );
 /* Flip the album sleeve to its back */
@@ -6193,6 +6296,17 @@ if (!likesReady) return;
     await playTrackById(id);
   }
 });
+  /* Keep the sleeve icon synchronized with audio */
+
+audio.addEventListener(
+  "playing",
+  updateCrateSleevePlayButton
+);
+
+audio.addEventListener(
+  "pause",
+  updateCrateSleevePlayButton
+);
 audio.addEventListener("ended", () => {
   stop();
   updateMiniPlayer();
