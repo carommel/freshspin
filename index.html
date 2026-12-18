@@ -2743,9 +2743,18 @@ html.crate-stationary body {
   position: absolute;
   inset: 0;
   z-index: 10;
+  isolation: isolate;
+  box-sizing: border-box;
+}
+
+/* Independent sleeve animation layer */
+
+.crate-sleeve-motion-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: grid;
   place-items: center;
-  isolation: isolate;
   padding-top: 52px;
   box-sizing: border-box;
 }
@@ -2777,6 +2786,7 @@ html.crate-stationary body {
     width: min(86%, calc(100% - 64px));
   max-width: 440px;
   aspect-ratio: 1 / 1;
+    transform-origin: top left;
   box-sizing: border-box;
 }
 
@@ -2840,7 +2850,11 @@ html.crate-stationary body {
     width: min(88%, calc(100% - 64px));
   }
 }
+/* Prevent accidental closing during sleeve movement */
 
+.crate-sleeve-overlay.is-moving .crate-sleeve-close {
+  pointer-events: none;
+}
 /* ===== END PHYSICAL CRATE — PULLED-OUT SLEEVE ===== */
 </style>
 </head>
@@ -3039,41 +3053,47 @@ html.crate-stationary body {
          alt=""
          aria-hidden="true"
          draggable="false">
- <!-- Physical Record Crate — pulled-out sleeve -->
+     <!-- Physical Record Crate — pulled-out sleeve -->
 
     <div id="crateSleeveOverlay"
          class="crate-sleeve-overlay"
          aria-label="Selected album"
          hidden>
 
-      <div class="crate-sleeve-backdrop"
+      <div id="crateSleeveBackdrop"
+           class="crate-sleeve-backdrop"
            aria-hidden="true"></div>
-      <div id="cratePulledSleeve"
-           class="crate-pulled-sleeve">
-      <button id="crateSleeveClose"
-              class="crate-sleeve-close"
-              type="button"
-              aria-label="Return album to crate">
 
-        <svg viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="1.8"
-             stroke-linecap="round"
-             aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18"/>
-        </svg>
+      <div id="crateSleeveMotionLayer"
+           class="crate-sleeve-motion-layer">
 
-      </button>
+        <div id="cratePulledSleeve"
+             class="crate-pulled-sleeve">
 
-      <      </button>
+          <button id="crateSleeveClose"
+                  class="crate-sleeve-close"
+                  type="button"
+                  aria-label="Return album to crate">
 
-        <div id="crateSleeveFront"
-             class="crate-sleeve-front">
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
 
-          <img id="crateSleeveArtwork"
-               alt=""
-               draggable="false">
+          </button>
+
+          <div id="crateSleeveFront"
+               class="crate-sleeve-front">
+
+            <img id="crateSleeveArtwork"
+                 alt=""
+                 draggable="false">
+
+          </div>
 
         </div>
 
@@ -4320,7 +4340,219 @@ $("physicalCrateRecords").addEventListener(
 );
 /* ===== END PHYSICAL CRATE BROWSING GESTURES ===== */
   /* ===== PHYSICAL CRATE — SLEEVE INTERACTION ===== */
+function getCrateSleeveMotionGeometry() {
+  const scene = $("physicalCrateScene");
+  const stack = $("physicalCrateRecords");
+  const sleeve = $("cratePulledSleeve");
 
+  const record = stack.querySelector(
+    ".crate-record.is-front:not(.crate-record-exiting)"
+  );
+
+  if (!record) return null;
+
+  if (typeof DOMMatrixReadOnly !== "function") {
+    return null;
+  }
+
+  const recordStyle = getComputedStyle(record);
+  const sleeveStyle = getComputedStyle(sleeve);
+
+  const recordWidth = parseFloat(recordStyle.width);
+  const sleeveWidth = parseFloat(sleeveStyle.width);
+
+  if (!(recordWidth > 0 && sleeveWidth > 0)) {
+    return null;
+  }
+
+  const scale = recordWidth / sleeveWidth;
+
+  const matrix = new DOMMatrixReadOnly(
+    recordStyle.transform === "none"
+      ? "matrix(1, 0, 0, 1, 0, 0)"
+      : recordStyle.transform
+  );
+
+  const x =
+    record.offsetLeft - sleeve.offsetLeft + matrix.e;
+
+  const y =
+    record.offsetTop - sleeve.offsetTop + matrix.f;
+
+  const liftDistance = scene.clientHeight * 0.235;
+
+  function positionMatrix(verticalOffset = 0) {
+    return `matrix(
+      ${matrix.a * scale},
+      ${matrix.b * scale},
+      ${matrix.c * scale},
+      ${matrix.d * scale},
+      ${x},
+      ${y + verticalOffset}
+    )`;
+  }
+
+  return {
+    inCrate: positionMatrix(),
+    lifted: positionMatrix(-liftDistance),
+    opened: "matrix(1, 0, 0, 1, 0, 0)",
+    initialClip: getComputedStyle(stack).clipPath
+  };
+}
+  let crateSleeveAnimations = [];
+let crateSleeveMotionRun = 0;
+
+function cancelCrateSleeveMotion() {
+  crateSleeveMotionRun++;
+
+  crateSleeveAnimations.forEach(
+    animation => animation.cancel()
+  );
+
+  crateSleeveAnimations = [];
+
+  $("crateSleeveOverlay")
+    .classList.remove("is-moving");
+}
+
+function playCrateSleeveMotion(opening, onComplete) {
+  const overlay = $("crateSleeveOverlay");
+  const layer = $("crateSleeveMotionLayer");
+  const sleeve = $("cratePulledSleeve");
+  const backdrop = $("crateSleeveBackdrop");
+  const close = $("crateSleeveClose");
+
+  if (
+    window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches ||
+    typeof sleeve.animate !== "function"
+  ) {
+    return false;
+  }
+
+  const geometry = getCrateSleeveMotionGeometry();
+
+  if (
+    !geometry ||
+    !geometry.initialClip.startsWith("polygon(")
+  ) {
+    return false;
+  }
+
+  cancelCrateSleeveMotion();
+
+  const run = ++crateSleeveMotionRun;
+
+  const duration = opening ? 400 : 350;
+
+  const options = {
+    duration,
+    easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+    fill: "both"
+  };
+
+  function directionFrames(frames) {
+    if (opening) return frames;
+
+    return [...frames].reverse().map(frame => ({
+      ...frame,
+      offset: 1 - frame.offset
+    }));
+  }
+
+  const sleeveFrames = [
+    {
+      transform: geometry.inCrate,
+      offset: 0
+    },
+    {
+      transform: geometry.lifted,
+      offset: 0.5
+    },
+    {
+      transform: geometry.opened,
+      offset: 1
+    }
+  ];
+
+  const clipFrames = [
+    {
+      clipPath: geometry.initialClip,
+      offset: 0
+    },
+    {
+      clipPath:
+        "polygon(0% 0%, 100% 0%, 100% 62.7%, 0% 84.8%)",
+      offset: 0.5
+    },
+    {
+      clipPath:
+        "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+      offset: 1
+    }
+  ];
+
+  const backdropFrames = [
+    { opacity: 0, offset: 0 },
+    { opacity: 1, offset: 1 }
+  ];
+
+  const closeFrames = [
+    { opacity: 0, offset: 0 },
+    { opacity: 0, offset: 0.8 },
+    { opacity: 1, offset: 1 }
+  ];
+
+  const animations = [];
+
+  try {
+    animations.push(
+      sleeve.animate(
+        directionFrames(sleeveFrames), options
+      )
+    );
+
+    animations.push(
+      layer.animate(
+        directionFrames(clipFrames), options
+      )
+    );
+
+    animations.push(
+      backdrop.animate(
+        directionFrames(backdropFrames), options
+      )
+    );
+
+    animations.push(
+      close.animate(
+        directionFrames(closeFrames), options
+      )
+    );
+  } catch (error) {
+    animations.forEach(animation => animation.cancel());
+    console.warn("Crate sleeve animation unavailable:", error);
+    return false;
+  }
+
+  crateSleeveAnimations = animations;
+  overlay.classList.add("is-moving");
+
+  Promise.allSettled(
+    animations.map(animation => animation.finished)
+  ).then(() => {
+    if (run !== crateSleeveMotionRun) return;
+
+    cancelCrateSleeveMotion();
+
+    if (typeof onComplete === "function") {
+      onComplete();
+    }
+  });
+
+  return true;
+}
 function openPhysicalCrateSleeve() {
   const overlay = $("crateSleeveOverlay");
 
@@ -4359,9 +4591,22 @@ function openPhysicalCrateSleeve() {
 
   overlay.hidden = false;
 
-  $("crateSleeveClose").focus({
-    preventScroll: true
-  });
+  function focusCloseButton() {
+    if (!overlay.hidden) {
+      $("crateSleeveClose").focus({
+        preventScroll: true
+      });
+    }
+  }
+
+  const animated = playCrateSleeveMotion(
+    true,
+    focusCloseButton
+  );
+
+  if (!animated) {
+    focusCloseButton();
+  }
 }
 
 function closePhysicalCrateSleeve(restoreFocus = true) {
@@ -4369,19 +4614,39 @@ function closePhysicalCrateSleeve(restoreFocus = true) {
 
   if (overlay.hidden) return;
 
-  overlay.hidden = true;
+  function finishClose() {
+    overlay.hidden = true;
 
-  $("physicalCrateRecords").inert = false;
+    $("physicalCrateRecords").inert = false;
 
-  if (restoreFocus) {
-    const frontRecord = $("physicalCrateRecords")
-      .querySelector(
-        ".crate-record.is-front:not(.crate-record-exiting)"
-      );
+    if (restoreFocus) {
+      const frontRecord = $("physicalCrateRecords")
+        .querySelector(
+          ".crate-record.is-front:not(.crate-record-exiting)"
+        );
 
-    frontRecord?.focus({
-      preventScroll: true
-    });
+      frontRecord?.focus({
+        preventScroll: true
+      });
+    }
+  }
+
+  if (
+    !restoreFocus ||
+    overlay.classList.contains("is-moving")
+  ) {
+    cancelCrateSleeveMotion();
+    finishClose();
+    return;
+  }
+
+  const animated = playCrateSleeveMotion(
+    false,
+    finishClose
+  );
+
+  if (!animated) {
+    finishClose();
   }
 }
 
