@@ -2560,8 +2560,15 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .crate-record[data-wear="moderate"] {
-  --sleeve-wear: 0.35;
-  --sleeve-grain: 0.10;
+  --sleeve-wear: 0.55;
+  --sleeve-grain: 0.16;
+}
+
+.crate-record[data-wear="moderate"] img {
+  filter:
+    saturate(0.90)
+    brightness(0.96)
+    contrast(0.97);
 }
 
 /* Worn cardboard edges and corners */
