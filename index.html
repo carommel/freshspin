@@ -2420,7 +2420,7 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 .physical-crate-scene {
   position: relative;
   isolation: isolate;
-  width: 100%;
+   width: min(100%, var(--crate-fit-width, 100%));
   max-width: 505px;
   aspect-ratio: 1081 / 1455;
   margin: 0 auto;
@@ -2472,7 +2472,13 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
     max-width: 100%;
   }
 }
+/* Stationary Physical Record Crate layout */
 
+html.crate-stationary,
+html.crate-stationary body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 /* ===== END STATIC PHYSICAL RECORD CRATE ===== */
   /* ===== DYNAMIC FRONT ALBUM SLEEVE ===== */
 
@@ -4415,6 +4421,88 @@ $("crateSleeveOverlay").addEventListener(
 );
 
 /* ===== END PHYSICAL CRATE — SLEEVE INTERACTION ===== */
+  /* ===== STATIONARY PHYSICAL CRATE LAYOUT ===== */
+
+function updateStationaryCrateLayout() {
+  const root = document.documentElement;
+  const scene = $("physicalCrateScene");
+  const nav = $("bottomNav");
+  const dock = $("bottomPlayerDock");
+
+  const isCrateVisible =
+    discoveryView === "crate" &&
+    tab !== "saved" &&
+    !$("musicView").hidden &&
+    !$("physicalCrateView").hidden &&
+    !scene.hidden &&
+    !nav.hidden;
+
+  if (!isCrateVisible) {
+    root.classList.remove("crate-stationary");
+    scene.style.removeProperty("--crate-fit-width");
+    return;
+  }
+
+  const viewport = window.visualViewport;
+
+  const viewportBottom = viewport
+    ? Math.min(
+        window.innerHeight,
+        viewport.offsetTop + viewport.height
+      )
+    : window.innerHeight;
+
+  const navRect = nav.getBoundingClientRect();
+  const dockRect = dock.getBoundingClientRect();
+
+  let availableBottom = Math.min(
+    viewportBottom,
+    navRect.top
+  );
+
+  if (dockRect.height > 0) {
+    availableBottom = Math.min(
+      availableBottom,
+      dockRect.top
+    );
+  }
+
+  const sceneTop =
+    scene.getBoundingClientRect().top + window.scrollY;
+
+  const availableHeight =
+    availableBottom - sceneTop - 18;
+
+  const fitWidth = Math.floor(
+    availableHeight * (1081 / 1455)
+  );
+
+  const containerWidth =
+    $("physicalCrateView").clientWidth;
+
+  if (Math.min(fitWidth, containerWidth) < 230) {
+    root.classList.remove("crate-stationary");
+    scene.style.removeProperty("--crate-fit-width");
+    return;
+  }
+
+  if (!root.classList.contains("crate-stationary")) {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "instant"
+    });
+  }
+
+  scene.style.setProperty(
+    "--crate-fit-width",
+    `${fitWidth}px`
+  );
+
+  root.classList.add("crate-stationary");
+}
+
+/* ===== END STATIONARY PHYSICAL CRATE LAYOUT ===== */
   function updateDiscoveryView() {
   const isSavedView = tab === "saved";
   const isPhysicalCrate =
@@ -4444,11 +4532,13 @@ $("crateSleeveOverlay").addEventListener(
     "aria-pressed", String(isPhysicalCrate)
   );
 
-   if (isPhysicalCrate) {
+     if (isPhysicalCrate) {
     $("status").hidden = true;
     $("more").style.display = "none";
     renderPhysicalCrate();
   }
+
+  updateStationaryCrateLayout();
 }
 function render() {
   if (tab !== "saved" && musicLibraryState !== "ready") {
@@ -5110,12 +5200,14 @@ function updateBottomNavigation() {
 
     button.classList.toggle("active", isActive);
 
-    if (isActive) {
+        if (isActive) {
       button.setAttribute("aria-current", "page");
     } else {
       button.removeAttribute("aria-current");
     }
   });
+
+  updateStationaryCrateLayout();
 }
 /* ===== END BOTTOM NAVIGATION STATE ===== */ 
   function setDigMode(open) {
@@ -6906,7 +6998,7 @@ initializeLikesUser();
 updateDiscoveryView();
 updateBottomNavigation();
 $("bottomNav").hidden = false;
-  /* ===== DYNAMIC PLAYER DOCK SPACING ===== */
+ /* ===== DYNAMIC PLAYER DOCK SPACING ===== */
 
 function updatePlayerDockSpacing() {
   const dock = $("bottomPlayerDock");
@@ -6918,6 +7010,8 @@ function updatePlayerDockSpacing() {
     "--player-dock-height",
     `${dockHeight}px`
   );
+
+  updateStationaryCrateLayout();
 }
 
 const playerDockObserver = new ResizeObserver(
@@ -6925,6 +7019,30 @@ const playerDockObserver = new ResizeObserver(
 );
 
 playerDockObserver.observe($("bottomPlayerDock"));
+playerDockObserver.observe($("bottomNav"));
+
+const pageHeader = document.querySelector("header");
+
+if (pageHeader) {
+  playerDockObserver.observe(pageHeader);
+}
+
+window.addEventListener(
+  "resize",
+  updateStationaryCrateLayout
+);
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener(
+    "resize",
+    updateStationaryCrateLayout
+  );
+
+  window.visualViewport.addEventListener(
+    "scroll",
+    updateStationaryCrateLayout
+  );
+}
 
 updatePlayerDockSpacing();
 
