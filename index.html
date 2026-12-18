@@ -2415,22 +2415,48 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
 }
 
+/* ===== STATIC PHYSICAL RECORD CRATE ===== */
+
 .physical-crate-scene {
   position: relative;
   isolation: isolate;
   width: 100%;
-  min-height: 340px;
-  aspect-ratio: 4 / 5;
-  max-height: 680px;
+  max-width: 505px;
+  aspect-ratio: 1081 / 1455;
+  margin: 0 auto;
   overflow: hidden;
   box-sizing: border-box;
   background: #211810;
 }
 
-.crate-stage {
+.crate-scene-image {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.crate-foreground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 4;
+
+  clip-path: polygon(
+    0% 71.4%,
+    27.2% 83.2%,
+    100% 70.8%,
+    100% 100%,
+    0% 100%
+  );
 }
 
 .crate-empty {
@@ -2443,111 +2469,64 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 @media (max-width: 600px) {
   .physical-crate-scene {
-    aspect-ratio: 3 / 4;
-    min-height: 340px;
-    max-height: 580px;
+    max-width: 100%;
   }
 }
-  /* Physical Record Crate — shop atmosphere */
 
-.crate-shop-background {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-color: #211810;
-  background-image:
-    linear-gradient(
-      180deg,
-      transparent 0%,
-      transparent 8%,
-      rgba(33, 24, 16, 0.5) 15%,
-      #211810 22%
-    ),
-    url("./assets/crate/shop-background.webp");
-  background-size: 100% 100%, 100% auto;
-  background-position: center, center top;
-  background-repeat: no-repeat;
-  pointer-events: none;
-}
-
-.crate-ambient-light {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background:
-    radial-gradient(
-      ellipse at 50% 8%,
-      rgba(235, 177, 100, 0.18),
-      transparent 65%
-    ),
-    linear-gradient(
-      180deg,
-      transparent 40%,
-      rgba(12, 8, 5, 0.45) 100%
-    );
-  pointer-events: none;
-}
-  /* Physical Record Crate — rear structure */
-
-.crate-floor-shadow {
-  position: absolute;
-  left: 7%;
-  right: 7%;
-  bottom: 5%;
-  height: 12%;
-  z-index: 0;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 0, 0, 0.85) 0%,
-    rgba(0, 0, 0, 0.35) 45%,
-    transparent 75%
-  );
-  filter: blur(8px);
-  pointer-events: none;
-}
-
-.crate-back {
-  display: none;
-}
-  /* Physical Record Crate — album sleeves */
+/* ===== END STATIC PHYSICAL RECORD CRATE ===== */
+  /* ===== DYNAMIC FRONT ALBUM SLEEVE ===== */
 
 .crate-record-stack {
   position: absolute;
   inset: 0;
   z-index: 2;
-  perspective: 1000px;
+  pointer-events: none;
+
+  clip-path: polygon(
+    11.3% 34.5%,
+    93.9% 28.7%,
+    98% 70.8%,
+    27.2% 83.2%,
+    18% 79%
+  );
 }
 
 .crate-record {
   position: absolute;
-  left: 50%;
-  top: var(--record-top, 20%);
-  width: var(--record-width, 70%);
+  left: 11.2%;
+  top: 34.5%;
+  width: 82.7%;
   aspect-ratio: 1 / 1;
+
   padding: 0;
   margin: 0;
+  border: none;
+  border-radius: 2px;
   box-sizing: border-box;
-  border: 1px solid rgba(0, 0, 0, 0.55);
-  border-radius: 1px;
   background: #29251f;
   overflow: hidden;
-  transform-origin: center bottom;
-transform:
-  translateX(-50%)
-  skewY(-7deg)
-  rotateX(var(--record-tilt, 8deg));
-  box-shadow:
-    0 3px 8px rgba(0, 0, 0, 0.45),
-    0 12px 24px rgba(0, 0, 0, 0.25);
-  z-index: var(--record-layer, 1);
+
+  transform-origin: top left;
+  transform: matrix(
+    1, -0.096,
+    0.105, 0.96,
+    0, 0
+  );
+
   pointer-events: none;
+}
+
+.crate-record:not(.is-front) {
+  display: none;
 }
 
 .crate-record img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
@@ -2561,86 +2540,10 @@ transform:
 
 .crate-record.is-front:focus-visible {
   outline: 2px solid #c8a45d;
-  outline-offset: 3px;
-}
-  /* Physical Record Crate — wooden side panels */
-
-.crate-side {
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
+  outline-offset: -3px;
 }
 
-.crate-side-left {
-  left: 0;
-  bottom: 0;
-  width: 16%;
-  height: 72%;
-  background-image: url("./assets/crate/bin-left-wall.webp");
-  background-size: 100% 100%;
-  background-position: right bottom;
-  background-repeat: no-repeat;
-}
-
-.crate-side-right {
-  display: none;
-}
-  /* Physical Record Crate — foreground panel */
-
-.crate-front {
-  position: absolute;
- left: 5%;
-right: 5%;
-bottom: -7%;
-height: 53%;
-  z-index: 4;
-  box-sizing: border-box;
-  background-image: url("./assets/crate/bin-front-panel.webp");
-  background-size: 100% auto;
-  background-position: center bottom;
-  background-repeat: no-repeat;
-  pointer-events: none;
-}
-
-.crate-front .crate-handle,
-.crate-front .crate-brand {
-  display: none;
-}
-
-.crate-handle {
-  position: absolute;
-  top: 12%;
-  left: 50%;
-  width: 24%;
-  height: 13%;
-  transform: translateX(-50%);
-  border-radius: 4px;
-  background: #21150e;
-  box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.85),
-    0 1px 1px rgba(220, 175, 120, 0.25);
-}
-
-.crate-brand {
-  position: absolute;
-  top: 36%;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  color: #e4d2b4;
-  font-size: clamp(13px, 4vw, 23px);
-  font-weight: 900;
-  line-height: 0.9;
-  letter-spacing: -0.6px;
-  opacity: 0.85;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-.crate-brand .gold {
-  color: #c8a45d;
-}
+/* ===== END DYNAMIC FRONT ALBUM SLEEVE ===== */
 </style>
 </head>
 <body>
@@ -2822,54 +2725,31 @@ height: 53%;
          hidden>
 
   <div class="physical-crate-scene"
-     id="physicalCrateScene">
+       id="physicalCrateScene">
 
-  <div class="crate-shop-background"
-       aria-hidden="true"></div>
-
-  <div class="crate-ambient-light"
-       aria-hidden="true"></div>
-
-  <div class="crate-stage">
-
-    <div class="crate-floor-shadow"
-         aria-hidden="true"></div>
-
-    <div class="crate-back"
-         aria-hidden="true"></div>
+    <img class="crate-scene-image"
+         src="./assets/crate/crate-scene-reference.webp"
+         alt=""
+         aria-hidden="true"
+         draggable="false">
 
     <div class="crate-record-stack"
          id="physicalCrateRecords"></div>
 
-    <div class="crate-side crate-side-left"
-         aria-hidden="true"></div>
-
-    <div class="crate-side crate-side-right"
-         aria-hidden="true"></div>
-
-    <div class="crate-front"
-         aria-hidden="true">
-
-      <div class="crate-handle"></div>
-
-      <div class="crate-brand">
-        <span>RECS</span>
-        <span>N’</span>
-        <span>EFFECT<span class="gold">.</span></span>
-      </div>
-
-    </div>
+    <img class="crate-foreground"
+         src="./assets/crate/crate-scene-reference.webp"
+         alt=""
+         aria-hidden="true"
+         draggable="false">
 
   </div>
 
-</div>
-
-<div class="crate-empty"
-     id="physicalCrateEmpty"
-     role="status"
-     hidden>
-  No records available in this category.
-</div>
+  <div class="crate-empty"
+       id="physicalCrateEmpty"
+       role="status"
+       hidden>
+    No records available in this category.
+  </div>
 
 </section>
 </div>
@@ -3823,64 +3703,43 @@ function renderPhysicalCrate() {
     return;
   }
 
-  const visibleAlbums = physicalCrateAlbums.slice(
-    physicalCrateIndex,
-    physicalCrateIndex + 5
+  physicalCrateIndex = Math.max(
+    0,
+    Math.min(
+      physicalCrateIndex,
+      physicalCrateAlbums.length - 1
+    )
   );
 
-  for (let depth = visibleAlbums.length - 1; depth >= 0; depth--) {
-    const album = visibleAlbums[depth];
-    const record = document.createElement(
-      depth === 0 ? "button" : "div"
-    );
+  const album = physicalCrateAlbums[physicalCrateIndex];
 
-    record.className = "crate-record";
+  const albumLabel = [
+    album.albumTitle || "Untitled album",
+    album.artist
+  ].filter(Boolean).join(" — ");
 
-    record.style.setProperty(
-  "--record-top", `${18 - depth * 3}%`
-);
+  const record = document.createElement("button");
 
-    record.style.setProperty(
-      "--record-width", `${76 - depth * 3}%`
-    );
+  record.type = "button";
+  record.className = "crate-record is-front";
+  record.setAttribute("aria-label", albumLabel);
 
-    record.style.setProperty(
-      "--record-tilt", `${8 + depth * 2}deg`
-    );
+  if (album.artwork) {
+    const image = document.createElement("img");
 
-    record.style.setProperty(
-      "--record-layer", String(5 - depth)
-    );
+    image.src = album.artwork;
+    image.alt = albumLabel;
+    image.draggable = false;
+    image.decoding = "async";
 
-    const albumLabel = [
-      album.albumTitle || "Untitled album",
-      album.artist
-    ].filter(Boolean).join(" — ");
+    image.addEventListener("error", () => {
+      image.remove();
+    }, { once: true });
 
-    if (depth === 0) {
-      record.type = "button";
-      record.classList.add("is-front");
-      record.setAttribute("aria-label", albumLabel);
-    } else {
-      record.setAttribute("aria-hidden", "true");
-    }
-
-    if (album.artwork) {
-      const image = document.createElement("img");
-      image.src = album.artwork;
-      image.alt = depth === 0 ? albumLabel : "";
-      image.draggable = false;
-      image.decoding = "async";
-
-      image.addEventListener("error", () => {
-        image.remove();
-      }, { once: true });
-
-      record.appendChild(image);
-    }
-
-    stack.appendChild(record);
+    record.appendChild(image);
   }
+
+  stack.appendChild(record);
 }
   function updateDiscoveryView() {
   const isSavedView = tab === "saved";
