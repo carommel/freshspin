@@ -2542,7 +2542,86 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   outline: 2px solid #c8a45d;
   outline-offset: -3px;
 }
+/* ===== CATEGORY-SPECIFIC SLEEVE WEAR ===== */
 
+.crate-record {
+  --sleeve-wear: 0.10;
+  --sleeve-grain: 0.035;
+}
+
+.crate-record[data-wear="light"] {
+  --sleeve-wear: 0.10;
+  --sleeve-grain: 0.035;
+}
+
+.crate-record[data-wear="subtle"] {
+  --sleeve-wear: 0.15;
+  --sleeve-grain: 0.055;
+}
+
+.crate-record[data-wear="moderate"] {
+  --sleeve-wear: 0.35;
+  --sleeve-grain: 0.10;
+}
+
+/* Worn cardboard edges and corners */
+
+.crate-record::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+
+  background:
+    linear-gradient(
+      90deg,
+      #d5c0a0 0,
+      transparent 3px
+    ),
+    linear-gradient(
+      180deg,
+      #e0c9a9 0,
+      transparent 3px
+    ),
+    linear-gradient(
+      270deg,
+      #c4ae90 0,
+      transparent 2px
+    ),
+    radial-gradient(
+      ellipse 8px 10px at top left,
+      #e4d3b8,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 7px 8px at top right,
+      #e4d3b8,
+      transparent
+    );
+
+  opacity: var(--sleeve-wear);
+}
+
+/* Fine matte cardboard grain */
+
+.crate-record::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAQAAAABbAUdZAAAAq0lEQVR42gGgAF//ASBgM98D2g2DOgHR+tzpAV4P3OoD1SGf7wIi/whCALIHS/IAJAQ63AN4JtDdBED34LwBTdya+QGnA8OMAg9Q9xIDFdwDlwTss8P4AbvpA9gASAE4nAEnNFQeAdoedukA/xDlSQFPSuvbAjVuGEMD2+f4xALc/BT8AOFE/UcAu/lelQPKLLzcAMhT2f0Ans0jTgPoIfR4AHDD11oA2QgJIFjCRXmqfLKNAAAAAElFTkSuQmCC");
+
+  background-repeat: repeat;
+  background-size: 32px 32px;
+  mix-blend-mode: soft-light;
+  opacity: var(--sleeve-grain);
+}
+
+/* ===== END CATEGORY-SPECIFIC SLEEVE WEAR ===== */
 /* ===== END DYNAMIC FRONT ALBUM SLEEVE ===== */
 </style>
 </head>
@@ -3722,6 +3801,12 @@ function renderPhysicalCrate() {
 
   record.type = "button";
   record.className = "crate-record is-front";
+  const category = album.featuredTracks?.[0]?.category;
+
+record.dataset.wear =
+  category === "old" ? "moderate" :
+  category === "artist" ? "subtle" :
+  "light";
   record.setAttribute("aria-label", albumLabel);
 
   if (album.artwork) {
