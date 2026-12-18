@@ -2636,6 +2636,103 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ===== END CATEGORY-SPECIFIC SLEEVE WEAR ===== */
+  /* ===== PHYSICAL CRATE BROWSING ANIMATIONS ===== */
+
+.crate-record.enter-next {
+  animation: crateEnterNext 280ms ease-out both;
+}
+
+.crate-record.exit-next {
+  animation: crateExitNext 280ms ease-out both;
+}
+
+.crate-record.enter-previous {
+  animation: crateEnterPrevious 280ms ease-out both;
+}
+
+.crate-record.exit-previous {
+  animation: crateExitPrevious 280ms ease-out both;
+}
+
+.crate-record.is-front.crate-record-exiting {
+  pointer-events: none;
+  z-index: 3;
+}
+
+@keyframes crateEnterNext {
+  from {
+    transform:
+      translateY(12%)
+      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+    opacity: 0.75;
+  }
+
+  to {
+    transform:
+      translateY(0)
+      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes crateExitNext {
+  from {
+    transform:
+      translateY(0)
+      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+    opacity: 1;
+  }
+
+  to {
+    transform:
+      translateY(-12%)
+      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes crateEnterPrevious {
+  from {
+    transform:
+      translateY(-12%)
+      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+    opacity: 0.75;
+  }
+
+  to {
+    transform:
+      translateY(0)
+      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes crateExitPrevious {
+  from {
+    transform:
+      translateY(0)
+      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+    opacity: 1;
+  }
+
+  to {
+    transform:
+      translateY(12%)
+      matrix(1, -0.096, 0.105, 0.96, 0, 0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crate-record.enter-next,
+  .crate-record.exit-next,
+  .crate-record.enter-previous,
+  .crate-record.exit-previous {
+    animation: none;
+  }
+}
+
+/* ===== END PHYSICAL CRATE BROWSING ANIMATIONS ===== */
 /* ===== END DYNAMIC FRONT ALBUM SLEEVE ===== */
 </style>
 </head>
@@ -3788,12 +3885,84 @@ function movePhysicalCrate(direction) {
     return false;
   }
 
+  const stack = $("physicalCrateRecords");
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  const currentRecord = stack.querySelector(
+    ".crate-record.is-front:not(.crate-record-exiting)"
+  );
+
+  const outgoingRecord =
+    !reducedMotion && currentRecord
+      ? currentRecord.cloneNode(true)
+      : null;
+
   physicalCrateIndex = nextIndex;
 
   physicalCrateActiveKey =
     physicalCrateAlbums[physicalCrateIndex].key;
 
   renderPhysicalCrate();
+
+  const incomingRecord = stack.querySelector(
+    ".crate-record.is-front"
+  );
+
+  if (outgoingRecord && incomingRecord) {
+    const enterClass = direction === 1
+      ? "enter-next"
+      : "enter-previous";
+
+    const exitClass = direction === 1
+      ? "exit-next"
+      : "exit-previous";
+
+    outgoingRecord.classList.remove(
+      "enter-next",
+      "enter-previous",
+      "exit-next",
+      "exit-previous"
+    );
+
+    outgoingRecord.classList.add(
+      "crate-record-exiting",
+      exitClass
+    );
+
+    outgoingRecord.setAttribute("aria-hidden", "true");
+    outgoingRecord.removeAttribute("aria-label");
+    outgoingRecord.tabIndex = -1;
+    outgoingRecord.inert = true;
+
+    incomingRecord.classList.add(enterClass);
+
+    stack.appendChild(outgoingRecord);
+
+    outgoingRecord.addEventListener(
+      "animationend",
+      () => {
+        outgoingRecord.remove();
+      },
+      { once: true }
+    );
+
+    incomingRecord.addEventListener(
+      "animationend",
+      () => {
+        incomingRecord.classList.remove(enterClass);
+      },
+      { once: true }
+    );
+
+    // Cleanup fallback if an animation is interrupted.
+    setTimeout(() => {
+      outgoingRecord.remove();
+      incomingRecord.classList.remove(enterClass);
+    }, 400);
+  }
 
   return true;
 }
