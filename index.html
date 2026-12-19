@@ -3247,6 +3247,42 @@ html.crate-stationary body {
     height: 19px;
   }
 }
+  /* Complete album tracklist details */
+
+.crate-sleeve-track-number {
+  flex: 0 0 18px;
+  text-align: right;
+
+  color: #a69c8c;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.crate-sleeve-track-duration {
+  flex-shrink: 0;
+  min-width: 32px;
+  text-align: right;
+
+  color: #a69c8c;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.crate-sleeve-track.is-featured
+.crate-sleeve-track-number {
+  color: #c8a45d;
+}
+
+/* Catalogue loading and availability messages */
+
+.crate-sleeve-track-status {
+  padding: 10px 0;
+  border-bottom: 1px solid #38332b;
+
+  color: #b8ae9e;
+  font-size: 11px;
+  line-height: 1.5;
+}
 /* ===== END PHYSICAL CRATE — TWO-SIDED SLEEVE ===== */
   /* ===== PHYSICAL CRATE — REVEALED RECORD ===== */
 
@@ -5276,7 +5312,7 @@ function setCrateSleeveSide(showBack) {
 
   flip.classList.toggle("is-flipped", showBack);
 
-  if (showBack) {
+    if (showBack) {
     back.inert = false;
 
     $("crateSleeveFlipToFront").focus({
@@ -5284,6 +5320,9 @@ function setCrateSleeveSide(showBack) {
     });
 
     front.inert = true;
+
+    void loadCrateSleeveTracklist();
+
   } else {
     front.inert = false;
 
@@ -5420,6 +5459,253 @@ function showCrateRevealedRecord() {
 }
 
 /* ===== END PHYSICAL CRATE — REVEAL NEXT RECORD ===== */
+  /* ===== PHYSICAL CRATE — ALBUM TRACK CACHE ===== */
+
+const crateAlbumTrackCache = new Map();
+const crateAlbumTrackPending = new Map();
+
+async function fetchCrateAlbumTracks(albumId) {
+  const id = String(albumId || "").trim();
+
+  if (!/^\d+$/.test(id)) {
+    throw new Error("Album ID unavailable");
+  }
+
+  if (crateAlbumTrackCache.has(id)) {
+    return crateAlbumTrackCache.get(id);
+  }
+
+  if (crateAlbumTrackPending.has(id)) {
+    return crateAlbumTrackPending.get(id);
+  }
+
+  const request = fetchDigAlbumTracks(id)
+    .then(tracks => {
+      if (tracks.length > 0) {
+        crateAlbumTrackCache.set(id, tracks);
+
+        if (crateAlbumTrackCache.size > 30) {
+          const oldestId =
+            crateAlbumTrackCache.keys().next().value;
+
+          crateAlbumTrackCache.delete(oldestId);
+        }
+      }
+
+      return tracks;
+    })
+    .finally(() => {
+      crateAlbumTrackPending.delete(id);
+    });
+
+  crateAlbumTrackPending.set(id, request);
+
+  return request;
+}
+
+/* ===== END PHYSICAL CRATE — ALBUM TRACK CACHE ===== */
+  /* Currently opened sleeve tracklist session */
+
+let crateSleeveTracklistSession = null;
+  function setCrateSleeveTracklistStatus(message) {
+  const tracklist = $("crateSleeveTracklist");
+
+  let status = tracklist.querySelector(
+    ".crate-sleeve-track-status"
+  );
+
+  if (!status) {
+    status = document.createElement("div");
+
+    status.className = "crate-sleeve-track-status";
+    status.setAttribute("role", "status");
+
+    tracklist.prepend(status);
+  }
+
+  status.textContent = message;
+}
+function renderCrateAlbumTracklist(tracks, album) {
+  const tracklist = $("crateSleeveTracklist");
+  const content = document.createDocumentFragment();
+
+  const albumId = String(album.albumId || "");
+  const featuredIds = new Set(
+    (album.featuredTracks || [])
+      .map(track => trackId(track))
+  );
+  const albumTracks = tracks.filter(track =>
+    track &&
+    (track.trackName || track.trackId) &&
+    (
+      track.collectionId == null ||
+      String(track.collectionId) === albumId
+    )
+  );
+
+  if (!albumTracks.length) {
+    throw new Error("No matching album tracks");
+  }
+
+  const discs = new Map();
+
+  albumTracks.forEach(track => {
+    const disc = Number(track.discNumber) || 1;
+
+    if (!discs.has(disc)) {
+      discs.set(disc, []);
+    }
+
+    discs.get(disc).push(track);
+  });
+
+  const orderedDiscs = [...discs.entries()]
+    .sort((a, b) => a[0] - b[0]);
+
+  orderedDiscs.forEach(([disc, songs]) => {
+    const heading = document.createElement("div");
+
+    heading.className = "crate-sleeve-track-heading";
+
+    heading.textContent = discs.size > 1
+      ? `Disc ${disc}`
+      : "Track listing";
+
+    content.appendChild(heading);
+
+    const hasTrackNumbers = songs.every(track =>
+      Number(track.trackNumber) > 0
+    );
+
+    const orderedSongs = hasTrackNumbers
+      ? [...songs].sort(
+          (a, b) =>
+            Number(a.trackNumber) -
+            Number(b.trackNumber)
+        )
+      : songs;
+
+    orderedSongs.forEach(track => {
+      const row = document.createElement("div");
+
+            row.className = "crate-sleeve-track";
+      row.dataset.trackId =
+        String(track.trackId || "");
+
+      if (featuredIds.has(row.dataset.trackId)) {
+        row.classList.add("is-featured");
+      }
+
+      const number = document.createElement("span");
+
+      number.className = "crate-sleeve-track-number";
+      number.textContent = Number(track.trackNumber) > 0
+        ? String(track.trackNumber)
+        : "";
+
+      const title = document.createElement("span");
+
+      title.className = "crate-sleeve-track-title";
+      title.textContent =
+        track.trackName || "Untitled track";
+
+      const duration = document.createElement("span");
+
+      duration.className = "crate-sleeve-track-duration";
+
+      duration.textContent =
+        Number.isFinite(Number(track.trackTimeMillis))
+          ? formatDigDuration(track.trackTimeMillis)
+          : "";
+
+      row.append(number, title, duration);
+      content.appendChild(row);
+    });
+  });
+
+  tracklist.replaceChildren(content);
+  tracklist.scrollTop = 0;
+}
+async function loadCrateSleeveTracklist() {
+  const session = crateSleeveTracklistSession;
+
+  if (!session || $("crateSleeveOverlay").hidden) return;
+
+  if (
+    session.status === "loading" ||
+    session.status === "ready" ||
+    session.status === "unavailable"
+  ) {
+    return;
+  }
+
+  const albumId = String(
+    session.album.albumId || ""
+  ).trim();
+
+  if (!/^\d+$/.test(albumId)) {
+    session.status = "unavailable";
+
+    setCrateSleeveTracklistStatus(
+      "Full tracklist unavailable."
+    );
+
+    return;
+  }
+
+  session.status = "loading";
+
+  setCrateSleeveTracklistStatus(
+    "Loading album tracks..."
+  );
+
+  try {
+    const tracks = await fetchCrateAlbumTracks(albumId);
+
+    if (
+      crateSleeveTracklistSession !== session ||
+      $("crateSleeveOverlay").hidden
+    ) {
+      return;
+    }
+
+    if (!tracks.length) {
+      session.status = "unavailable";
+
+      setCrateSleeveTracklistStatus(
+        "No additional album tracks available."
+      );
+
+      return;
+    }
+
+    renderCrateAlbumTracklist(
+      tracks,
+      session.album
+    );
+
+    session.status = "ready";
+
+  } catch (error) {
+    if (
+      crateSleeveTracklistSession !== session ||
+      $("crateSleeveOverlay").hidden
+    ) {
+      return;
+    }
+
+    session.status = "error";
+
+    setCrateSleeveTracklistStatus(
+      "Unable to load tracklist. Flip again to retry."
+    );
+
+    console.warn(
+      "Physical crate album tracks:",
+      error
+    );
+  }
+}
 function openPhysicalCrateSleeve() {
   const overlay = $("crateSleeveOverlay");
 
@@ -5475,6 +5761,11 @@ function openPhysicalCrateSleeve() {
 
       resetCrateSleeveFlip();
 
+  crateSleeveTracklistSession = {
+    album,
+    status: "idle"
+  };
+
   populateCrateSleeveBack(album);
 
   showCrateRevealedRecord();
@@ -5505,6 +5796,7 @@ function closePhysicalCrateSleeve(restoreFocus = true) {
   const overlay = $("crateSleeveOverlay");
 
   if (overlay.hidden) return;
+    crateSleeveTracklistSession = null;
 
    function finishClose() {
     overlay.hidden = true;
