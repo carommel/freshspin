@@ -3232,13 +3232,21 @@ justify-content: center;
 
 .crate-sleeve-featured-icon {
   display: inline-block;
-  width: 13px;
-  height: 13px;
+
+  width: 16px;
+  height: 16px;
+
   margin-left: 5px;
-  vertical-align: -2px;
+  vertical-align: -3px;
+
   color: #c8a45d;
 }
-
+.crate-sleeve-featured-title
+.crate-sleeve-featured-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+}
 .crate-sleeve-featured-icon svg {
   display: block;
   width: 100%;
@@ -3283,18 +3291,26 @@ margin-bottom: 0;
   min-width: 0;
 }
 
-.crate-sleeve-featured-artwork {
-  display: block;
+.crate-sleeve-featured-artwork-wrap {
+  position: relative;
 
   width: 20%;
   max-width: 76px;
-  height: auto;
   aspect-ratio: 1 / 1;
 
   flex-shrink: 0;
+  overflow: hidden;
+
+  background: #29251f;
+}
+
+.crate-sleeve-featured-artwork {
+  display: block;
+
+  width: 100%;
+  height: 100%;
 
   object-fit: contain;
-  background: #29251f;
   pointer-events: none;
 }
 .crate-sleeve-featured-info {
@@ -3319,33 +3335,30 @@ margin-bottom: 0;
   overflow-wrap: anywhere;
 }
 
-.crate-sleeve-featured-controls {
-  display: flex;
-  align-items: center;
-  gap: 5px;
 
-  margin-top: 3px;
-}
 
 .crate-sleeve-featured-play.crate-sleeve-track-action {
   -webkit-appearance: none;
   appearance: none;
 
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
 
-  flex: 0 0 24px;
-  width: 24px;
-  min-width: 24px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
 
   padding: 0;
   margin: 0;
 
-  background: transparent;
+  background: rgba(0, 0, 0, 0.55);
   border: 0;
-  border-radius: 0;
+  border-radius: 50%;
   box-shadow: none;
 
   cursor: pointer;
@@ -3354,8 +3367,8 @@ margin-bottom: 0;
 
 .crate-sleeve-featured-play svg {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .crate-sleeve-featured-play:focus-visible {
@@ -3363,10 +3376,7 @@ margin-bottom: 0;
 }
 
 .crate-sleeve-featured-card.is-current
-.crate-sleeve-featured-title,
-.crate-sleeve-featured-card.is-current
-.crate-sleeve-featured-controls
-.crate-sleeve-featured-meta {
+.crate-sleeve-featured-title {
   color: #c8a45d;
 }
   /* Sleeve action button appearance */
@@ -5582,7 +5592,12 @@ previewUrl: safeURL(t.previewUrl)
     if (artworkUrl) {
       artwork.src = artworkUrl;
     }
+const artworkWrap = document.createElement("div");
 
+artworkWrap.className =
+  "crate-sleeve-featured-artwork-wrap";
+
+artworkWrap.appendChild(artwork);
     const info = document.createElement("div");
     info.className = "crate-sleeve-featured-info";
 
@@ -5602,9 +5617,8 @@ previewUrl: safeURL(t.previewUrl)
   album.releaseYear,
   track.genre
 ].filter(Boolean).join(" · ");
-    const controls = document.createElement("div");
-    controls.className = "crate-sleeve-featured-controls";
-
+    
+    
     if (canPlay) {
       const button = document.createElement("button");
 
@@ -5629,13 +5643,13 @@ previewUrl: safeURL(t.previewUrl)
         void playCrateAlbumTrack(id, queue);
       });
 
-      controls.appendChild(button);
+     artworkWrap.appendChild(button);
     }
 
     
 
-    info.append(title, artist, albumName, controls);
-    card.append(artwork, info);
+    info.append(title, artist, albumName);
+card.append(artworkWrap, info);
     section.appendChild(card);
   });
 
@@ -5817,7 +5831,7 @@ let crateSleeveTracklistSession = null;
   icon.setAttribute("aria-hidden", "true");
 
   icon.innerHTML =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="10"/>' +
     '<circle cx="12" cy="12" r="4"/>' +
     '<circle cx="12" cy="12" r="1" fill="currentColor"/>' +
