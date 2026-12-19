@@ -2943,11 +2943,27 @@ html.crate-stationary body {
 /* Album information header */
 
 .crate-sleeve-back-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  position: relative;
+  height: 0;
   flex-shrink: 0;
-  min-width: 0;
+  z-index: 5;
+}
+
+.crate-sleeve-back-header .crate-sleeve-thumbnail,
+.crate-sleeve-back-header .crate-sleeve-metadata {
+  display: none;
+}
+
+#crateSleeveFlipToFront {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.crate-sleeve-featured-card:first-child
+.crate-sleeve-featured-info {
+  padding-right: 48px;
+  box-sizing: border-box;
 }
 
 .crate-sleeve-thumbnail {
@@ -3006,7 +3022,7 @@ html.crate-stationary body {
   overflow-y: auto;
   overflow-x: hidden;
 
-  border-top: 1px solid #494238;
+  
   border-bottom: 1px solid #494238;
 
   overscroll-behavior: contain;
@@ -3102,11 +3118,6 @@ html.crate-stationary body {
 }
 
 /* Back face — top-right flip button */
-
-#crateSleeveFlipToFront {
-  position: relative;
-  align-self: flex-start;
-}
 
 /* Keyboard accessibility */
 
@@ -3255,15 +3266,17 @@ justify-content: center;
 .crate-sleeve-featured-artwork {
   display: block;
 
-  flex: 0 0 64px;
-  width: 64px;
-  height: 64px;
+  width: 20%;
+  max-width: 76px;
+  height: auto;
+  aspect-ratio: 1 / 1;
 
-  object-fit: cover;
-  border-radius: 4px;
-  background: #38332b;
+  flex-shrink: 0;
+
+  object-fit: contain;
+  background: #29251f;
+  pointer-events: none;
 }
-
 .crate-sleeve-featured-info {
   flex: 1;
   min-width: 0;
@@ -3294,16 +3307,17 @@ justify-content: center;
   margin-top: 3px;
 }
 
-.crate-sleeve-featured-play {
+.crate-sleeve-featured-play.crate-sleeve-track-action {
   -webkit-appearance: none;
   appearance: none;
 
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 
-  flex: 0 0 28px;
-  width: 28px;
+  flex: 0 0 24px;
+  width: 24px;
+  min-width: 24px;
   height: 28px;
 
   padding: 0;
@@ -3316,6 +3330,12 @@ justify-content: center;
 
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.crate-sleeve-featured-play svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 
 .crate-sleeve-featured-play:focus-visible {
@@ -5560,8 +5580,11 @@ previewUrl: safeURL(t.previewUrl)
 
     const albumName = document.createElement("div");
     albumName.className = "crate-sleeve-featured-meta";
-    albumName.textContent = track.album || album.albumTitle || "";
-
+    albumName.textContent = [
+  track.album || album.albumTitle,
+  album.releaseYear,
+  track.genre
+].filter(Boolean).join(" · ");
     const controls = document.createElement("div");
     controls.className = "crate-sleeve-featured-controls";
 
