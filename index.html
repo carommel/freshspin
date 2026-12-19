@@ -3195,6 +3195,9 @@ html.crate-stationary body {
   text-align: center;
   font-size: 10px;
   line-height: 1;
+  display: inline-flex;
+align-items: center;
+justify-content: center;
 }
 .crate-sleeve-track:last-child {
   border-bottom: none;
@@ -3206,9 +3209,125 @@ html.crate-stationary body {
   overflow-wrap: anywhere;
 }
 
-.crate-sleeve-track.is-featured {
+.crate-sleeve-track.is-current {
   color: #c8a45d;
   font-weight: 500;
+}
+
+.crate-sleeve-track.is-current .crate-sleeve-track-number,
+.crate-sleeve-track.is-current .crate-sleeve-track-duration {
+  color: #c8a45d;
+}
+
+.crate-sleeve-featured-icon {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-left: 5px;
+  vertical-align: -2px;
+  color: #c8a45d;
+}
+
+.crate-sleeve-featured-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+  .crate-sleeve-featured-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 6px 0 14px;
+  margin-bottom: 8px;
+
+  border-bottom: 1px solid #665438;
+}
+
+.crate-sleeve-featured-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  min-width: 0;
+}
+
+.crate-sleeve-featured-artwork {
+  display: block;
+
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+
+  object-fit: cover;
+  border-radius: 4px;
+  background: #38332b;
+}
+
+.crate-sleeve-featured-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.crate-sleeve-featured-title {
+  color: #f5e8d0;
+  font-size: clamp(12px, 3.5vw, 15px);
+  font-weight: 600;
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+.crate-sleeve-featured-meta {
+  color: #a69c8c;
+  font-size: 11px;
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+}
+
+.crate-sleeve-featured-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  margin-top: 3px;
+}
+
+.crate-sleeve-featured-play {
+  -webkit-appearance: none;
+  appearance: none;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+
+  padding: 0;
+  margin: 0;
+
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.crate-sleeve-featured-play:focus-visible {
+  outline: 1px solid #c8a45d;
+}
+
+.crate-sleeve-featured-card.is-current
+.crate-sleeve-featured-title,
+.crate-sleeve-featured-card.is-current
+.crate-sleeve-featured-controls
+.crate-sleeve-featured-meta {
+  color: #c8a45d;
 }
   /* Sleeve action button appearance */
 
@@ -5374,7 +5493,125 @@ function setCrateSleeveSide(showBack) {
 
 /* ===== END PHYSICAL CRATE — SLEEVE FLIP ===== */
   /* Populate the back of the selected album sleeve */
+function createCrateFeaturedCards(
+  album,
+  albumQueue = [],
+  albumTracks = []
+) {
+  const featuredTracks = Array.isArray(album.featuredTracks)
+    ? album.featuredTracks
+    : [];
 
+  if (!featuredTracks.length) return null;
+
+  const section = document.createElement("div");
+  section.className = "crate-sleeve-featured-list";
+
+  const fallbackQueue = featuredTracks
+    .filter(t => t.id && safeURL(t.previewUrl))
+    .map(t => ({
+      ...t,
+      id: trackId(t),
+      category: "crate",
+crateFeaturedFallback: true,
+crateAlbumId: String(album.albumId || ""),
+previewUrl: safeURL(t.previewUrl)
+    }));
+
+  featuredTracks.forEach(track => {
+    const id = trackId(track);
+
+    const albumTrack = albumTracks.find(t =>
+      String(t.trackId) === id
+    );
+
+    const queue = albumQueue.some(t => trackId(t) === id)
+      ? albumQueue
+      : fallbackQueue;
+
+    const canPlay = queue.some(t => trackId(t) === id);
+
+    const card = document.createElement("div");
+    card.className = "crate-sleeve-featured-card";
+    card.dataset.trackId = id;
+
+    const artwork = document.createElement("img");
+    artwork.className = "crate-sleeve-featured-artwork";
+    artwork.alt = "";
+
+    const artworkUrl =
+      safeURL(track.artwork) || safeURL(album.artwork);
+
+    if (artworkUrl) {
+      artwork.src = artworkUrl;
+    }
+
+    const info = document.createElement("div");
+    info.className = "crate-sleeve-featured-info";
+
+    const title = document.createElement("div");
+    title.className = "crate-sleeve-featured-title";
+    title.textContent = track.title || "Untitled track";
+    title.appendChild(createCrateFeaturedIcon());
+
+    const artist = document.createElement("div");
+    artist.className = "crate-sleeve-featured-meta";
+    artist.textContent = track.artist || album.artist || "";
+
+    const albumName = document.createElement("div");
+    albumName.className = "crate-sleeve-featured-meta";
+    albumName.textContent = track.album || album.albumTitle || "";
+
+    const controls = document.createElement("div");
+    controls.className = "crate-sleeve-featured-controls";
+
+    if (canPlay) {
+      const button = document.createElement("button");
+
+      card.classList.add("is-playable");
+
+      button.type = "button";
+      button.className =
+        "crate-sleeve-featured-play crate-sleeve-track-action";
+
+      button.setAttribute(
+        "aria-label",
+        "Sample " + track.title
+      );
+
+      setCrateTrackActionIcon(
+        button,
+        playing === id && !audio.paused
+      );
+
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        void playCrateAlbumTrack(id, queue);
+      });
+
+      controls.appendChild(button);
+    }
+
+    const details = document.createElement("span");
+
+    details.className = "crate-sleeve-featured-meta";
+
+    details.textContent = [
+      Number(albumTrack?.trackNumber) > 0
+        ? "Track " + albumTrack.trackNumber
+        : "",
+      formatDigDuration(albumTrack?.trackTimeMillis)
+    ].filter(Boolean).join(" · ");
+
+    controls.appendChild(details);
+
+    info.append(title, artist, albumName, controls);
+    card.append(artwork, info);
+    section.appendChild(card);
+  });
+
+  return section;
+}
 function populateCrateSleeveBack(album) {
   const thumbnail = $("crateSleeveThumbnail");
   const featuredTrack = album.featuredTracks?.[0];
@@ -5402,37 +5639,13 @@ function populateCrateSleeveBack(album) {
 
   tracklist.replaceChildren();
 
-  const featuredTracks = Array.isArray(album.featuredTracks)
-    ? album.featuredTracks
-    : [];
+  const featuredCards = createCrateFeaturedCards(album);
 
-  if (featuredTracks.length > 0) {
-    const heading = document.createElement("div");
-
-    heading.className = "crate-sleeve-track-heading";
-
-    heading.textContent = featuredTracks.length === 1
-      ? "Featured track"
-      : "Featured tracks";
-
-    tracklist.appendChild(heading);
-
-    featuredTracks.forEach(track => {
-      const row = document.createElement("div");
-
-      row.className = "crate-sleeve-track is-featured";
-
-      const title = document.createElement("span");
-
-      title.className = "crate-sleeve-track-title";
-      title.textContent = track.title || "Untitled track";
-
-      row.appendChild(title);
-      tracklist.appendChild(row);
-    });
-  }
-
+if (featuredCards) {
+  tracklist.appendChild(featuredCards);
+}
   tracklist.scrollTop = 0;
+  updateCrateSleeveTrackPlayback();
 }
   /* ===== PHYSICAL CRATE — REVEAL NEXT RECORD ===== */
 
@@ -5558,10 +5771,41 @@ let crateSleeveTracklistSession = null;
     status.className = "crate-sleeve-track-status";
     status.setAttribute("role", "status");
 
-    tracklist.prepend(status);
+    const featuredCards = tracklist.querySelector(
+  ".crate-sleeve-featured-list"
+);
+
+if (featuredCards) {
+  featuredCards.after(status);
+} else {
+  tracklist.prepend(status);
+}
   }
 
   status.textContent = message;
+}
+  function createCrateFeaturedIcon() {
+  const icon = document.createElement("span");
+
+  icon.className = "crate-sleeve-featured-icon";
+  icon.setAttribute("aria-hidden", "true");
+
+  icon.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="10"/>' +
+    '<circle cx="12" cy="12" r="4"/>' +
+    '<circle cx="12" cy="12" r="1" fill="currentColor"/>' +
+    '<path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8"/>' +
+    '</svg>';
+
+  return icon;
+}
+  function setCrateTrackActionIcon(action, isPlaying) {
+  if (!action) return;
+
+  action.innerHTML = isPlaying
+    ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>'
+    : '<svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M7 3.5v17l14-8.5z"/></svg>';
 }
   function updateCrateSleeveTrackPlayback() {
   const tracklist = $("crateSleeveTracklist");
@@ -5569,32 +5813,45 @@ let crateSleeveTracklistSession = null;
   if (!tracklist) return;
 
   tracklist
-    .querySelectorAll(".crate-sleeve-track.is-playable")
+    .querySelectorAll(
+      ".crate-sleeve-track, .crate-sleeve-featured-card"
+    )
     .forEach(row => {
       const id = row.dataset.trackId || "";
+
+      const isCurrent = !!id && playing === id;
+      const isPlaying = isCurrent && !audio.paused;
+
+      row.classList.toggle("is-current", isCurrent);
+
+      if (!row.classList.contains("is-playable")) return;
+
       const action = row.querySelector(
         ".crate-sleeve-track-action"
       );
 
       const title = row.querySelector(
-        ".crate-sleeve-track-title"
+        ".crate-sleeve-track-title, .crate-sleeve-featured-title"
       )?.textContent || "track";
 
-      const isCurrent = playing === id;
-      const isPlaying = isCurrent && !audio.paused;
+      setCrateTrackActionIcon(action, isPlaying);
 
-      if (action) {
-        action.textContent = isPlaying ? "❚❚" : "▶";
-      }
-
-      row.setAttribute(
-        "aria-label",
+      const label =
         (isPlaying
           ? "Pause "
           : isCurrent
             ? "Resume "
-            : "Sample ") + title
-      );
+            : "Sample ") + title;
+
+      if (
+        row.classList.contains(
+          "crate-sleeve-featured-card"
+        )
+      ) {
+        action?.setAttribute("aria-label", label);
+      } else {
+        row.setAttribute("aria-label", label);
+      }
     });
 }
   async function playCrateAlbumTrack(id, albumQueue) {
@@ -5771,6 +6028,9 @@ if (playbackTrack) {
       title.className = "crate-sleeve-track-title";
       title.textContent =
         track.trackName || "Untitled track";
+      if (featuredIds.has(row.dataset.trackId)) {
+  title.appendChild(createCrateFeaturedIcon());
+}
 
       const duration = document.createElement("span");
 
@@ -5786,17 +6046,41 @@ if (playbackTrack) {
 action.className = "crate-sleeve-track-action";
 action.setAttribute("aria-hidden", "true");
 
-action.textContent = playbackTrack
-  ? playing === playbackTrack.id && !audio.paused
-    ? "❚❚"
-    : "▶"
-  : "";
+if (playbackTrack) {
+  setCrateTrackActionIcon(
+    action,
+    playing === playbackTrack.id && !audio.paused
+  );
+}
 
 row.append(number, action, title, duration);
       content.appendChild(row);
     });
   });
+  const isActiveFeaturedFallback =
+  !!playing &&
+  activeDigPlaybackQueue === null &&
+  activeDiscoveryPlaybackQueue?.some(t =>
+    trackId(t) === playing &&
+    t.crateFeaturedFallback === true &&
+    t.crateAlbumId === albumId
+  );
 
+if (
+  isActiveFeaturedFallback &&
+  albumQueue.some(t => trackId(t) === playing)
+) {
+  activeDiscoveryPlaybackQueue = [...albumQueue];
+}
+const featuredCards = createCrateFeaturedCards(
+  album,
+  albumQueue,
+  albumTracks
+);
+
+if (featuredCards) {
+  content.prepend(featuredCards);
+}
   tracklist.replaceChildren(content);
   tracklist.scrollTop = 0;
   updateCrateSleeveTrackPlayback();
