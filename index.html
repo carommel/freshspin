@@ -3164,7 +3164,38 @@ html.crate-stationary body {
   font-size: clamp(11px, 3.2vw, 14px);
   line-height: 1.4;
 }
+.crate-sleeve-track.is-playable {
+  -webkit-appearance: none;
+  appearance: none;
 
+  width: 100%;
+  margin: 0;
+
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #38332b;
+  border-radius: 0;
+  box-shadow: none;
+
+  font-family: inherit;
+  font-weight: inherit;
+  text-align: left;
+
+  cursor: pointer;
+}
+
+.crate-sleeve-track.is-playable:focus-visible {
+  outline: 1px solid #c9a45c;
+  outline-offset: -2px;
+}
+
+.crate-sleeve-track-action {
+  flex: 0 0 12px;
+
+  text-align: center;
+  font-size: 10px;
+  line-height: 1;
+}
 .crate-sleeve-track:last-child {
   border-bottom: none;
 }
@@ -4370,7 +4401,13 @@ function newestFirst(a, b) {
 }
 
 function getTrack(id) {
-  return tracks.find(t => trackId(t) === id) ||
+  const crateTrack = activeDiscoveryPlaybackQueue?.find(t =>
+    t.category === "crate" &&
+    trackId(t) === String(id)
+  );
+
+  return crateTrack ||
+    tracks.find(t => trackId(t) === id) ||
     savedTracks[id] ||
     digTracks.get(String(id)) ||
     activeDiscoveryPlaybackQueue?.find(t => trackId(t) === id);
@@ -4427,6 +4464,7 @@ function updateToolbarVisibility() {
   /* ===== PHYSICAL CRATE — FRONT SLEEVE PLAYBACK ===== */
 
 function updateCrateSleevePlayButton() {
+  updateCrateSleeveTrackPlayback();
   const button = $("crateSleevePlay");
 
   if (!button) return;
@@ -5525,6 +5563,103 @@ let crateSleeveTracklistSession = null;
 
   status.textContent = message;
 }
+  function updateCrateSleeveTrackPlayback() {
+  const tracklist = $("crateSleeveTracklist");
+
+  if (!tracklist) return;
+
+  tracklist
+    .querySelectorAll(".crate-sleeve-track.is-playable")
+    .forEach(row => {
+      const id = row.dataset.trackId || "";
+      const action = row.querySelector(
+        ".crate-sleeve-track-action"
+      );
+
+      const title = row.querySelector(
+        ".crate-sleeve-track-title"
+      )?.textContent || "track";
+
+      const isCurrent = playing === id;
+      const isPlaying = isCurrent && !audio.paused;
+
+      if (action) {
+        action.textContent = isPlaying ? "❚❚" : "▶";
+      }
+
+      row.setAttribute(
+        "aria-label",
+        (isPlaying
+          ? "Pause "
+          : isCurrent
+            ? "Resume "
+            : "Sample ") + title
+      );
+    });
+}
+  async function playCrateAlbumTrack(id, albumQueue) {
+  const overlay = $("crateSleeveOverlay");
+
+  if (
+    overlay.hidden ||
+    overlay.classList.contains("is-moving")
+  ) {
+    return;
+  }
+
+  const track = albumQueue.find(t =>
+    trackId(t) === id
+  );
+
+  if (!track || !safeURL(track.previewUrl)) return;
+
+  activeDiscoveryPlaybackQueue = [...albumQueue];
+  activeDigPlaybackQueue = null;
+
+  if (playing === id) {
+    if (audio.paused) {
+      try {
+        await audio.play();
+      } catch {
+        alert("Preview unavailable.");
+      }
+    } else {
+      audio.pause();
+    }
+
+    render();
+    updateMiniPlayer();
+    updateCrateSleevePlayButton();
+    return;
+  }
+
+  await playTrackById(id);
+
+  updateCrateSleevePlayButton();
+}
+  function normalizeCrateAlbumTrack(track) {
+  if (!track || !track.trackId) return null;
+
+  const previewUrl = safeURL(track.previewUrl);
+
+  if (!previewUrl) return null;
+
+  return {
+    id: String(track.trackId),
+    title: track.trackName || "Unknown title",
+    artist: track.artistName || "Unknown artist",
+    artwork: (track.artworkUrl100 || "")
+      .replace(/100x100/g, "600x600"),
+    previewUrl,
+    listenUrl: track.trackViewUrl || "",
+    album: track.collectionName || "",
+    genre: track.primaryGenreName || "",
+    category: "crate",
+    description: track.collectionName
+      ? "From the album " + track.collectionName
+      : "Discovered through Physical Crate."
+  };
+}
 function renderCrateAlbumTracklist(tracks, album) {
   const tracklist = $("crateSleeveTracklist");
   const content = document.createDocumentFragment();
@@ -5561,7 +5696,7 @@ function renderCrateAlbumTracklist(tracks, album) {
 
   const orderedDiscs = [...discs.entries()]
     .sort((a, b) => a[0] - b[0]);
-
+const albumQueue = [];
   orderedDiscs.forEach(([disc, songs]) => {
     const heading = document.createElement("div");
 
@@ -5586,12 +5721,40 @@ function renderCrateAlbumTracklist(tracks, album) {
       : songs;
 
     orderedSongs.forEach(track => {
-      const row = document.createElement("div");
+  const playbackTrack = normalizeCrateAlbumTrack(track);
+
+  if (
+    playbackTrack &&
+    !albumQueue.some(t => trackId(t) === playbackTrack.id)
+  ) {
+    albumQueue.push(playbackTrack);
+  }
+
+  const row = document.createElement(
+    playbackTrack ? "button" : "div"
+  );
 
             row.className = "crate-sleeve-track";
       row.dataset.trackId =
         String(track.trackId || "");
+if (playbackTrack) {
+  row.type = "button";
+  row.classList.add("is-playable");
 
+  row.setAttribute(
+    "aria-label",
+    "Sample " + playbackTrack.title
+  );
+
+  row.addEventListener("click", event => {
+    event.stopPropagation();
+
+    void playCrateAlbumTrack(
+      playbackTrack.id,
+      albumQueue
+    );
+  });
+}
       if (featuredIds.has(row.dataset.trackId)) {
         row.classList.add("is-featured");
       }
@@ -5618,13 +5781,25 @@ function renderCrateAlbumTracklist(tracks, album) {
           ? formatDigDuration(track.trackTimeMillis)
           : "";
 
-      row.append(number, title, duration);
+      const action = document.createElement("span");
+
+action.className = "crate-sleeve-track-action";
+action.setAttribute("aria-hidden", "true");
+
+action.textContent = playbackTrack
+  ? playing === playbackTrack.id && !audio.paused
+    ? "❚❚"
+    : "▶"
+  : "";
+
+row.append(number, action, title, duration);
       content.appendChild(row);
     });
   });
 
   tracklist.replaceChildren(content);
   tracklist.scrollTop = 0;
+  updateCrateSleeveTrackPlayback();
 }
 async function loadCrateSleeveTracklist() {
   const session = crateSleeveTracklistSession;
@@ -6629,6 +6804,7 @@ audio.addEventListener("timeupdate", () => {
 
 audio.addEventListener("emptied", () => {
   miniProgressFill.style.width = "0%";
+  updateCrateSleevePlayButton();
 });
   
 
