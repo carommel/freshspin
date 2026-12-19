@@ -3244,13 +3244,33 @@ justify-content: center;
   width: 100%;
   height: 100%;
 }
+  .crate-sleeve-featured-region {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: 42%;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.crate-sleeve-featured-region::-webkit-scrollbar {
+  display: none;
+}
+
+.crate-sleeve-featured-region:empty {
+  display: none;
+}
   .crate-sleeve-featured-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 
-  padding: 6px 0 14px;
-  margin-bottom: 8px;
+  padding: 6px 0 10px;
+margin-bottom: 0;
 
   border-bottom: 1px solid #665438;
 }
@@ -3816,7 +3836,9 @@ justify-content: center;
                 </button>
 
               </div>
-
+<div id="crateSleeveFeatured"
+     class="crate-sleeve-featured-region">
+</div>
               <div id="crateSleeveTracklist"
                    class="crate-sleeve-tracklist">
               </div>
@@ -5662,11 +5684,16 @@ function populateCrateSleeveBack(album) {
 
   tracklist.replaceChildren();
 
-  const featuredCards = createCrateFeaturedCards(album);
+  const featuredRegion = $("crateSleeveFeatured");
+
+featuredRegion.replaceChildren();
+
+const featuredCards = createCrateFeaturedCards(album);
 
 if (featuredCards) {
-  tracklist.appendChild(featuredCards);
+  featuredRegion.appendChild(featuredCards);
 }
+  featuredRegion.scrollTop = 0;
   tracklist.scrollTop = 0;
   updateCrateSleeveTrackPlayback();
 }
@@ -5794,15 +5821,7 @@ let crateSleeveTracklistSession = null;
     status.className = "crate-sleeve-track-status";
     status.setAttribute("role", "status");
 
-    const featuredCards = tracklist.querySelector(
-  ".crate-sleeve-featured-list"
-);
-
-if (featuredCards) {
-  featuredCards.after(status);
-} else {
-  tracklist.prepend(status);
-}
+   tracklist.prepend(status);
   }
 
   status.textContent = message;
@@ -5831,14 +5850,14 @@ if (featuredCards) {
     : '<svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M7 3.5v17l14-8.5z"/></svg>';
 }
   function updateCrateSleeveTrackPlayback() {
-  const tracklist = $("crateSleeveTracklist");
+  const sleeveBack = $("crateSleeveBack");
 
-  if (!tracklist) return;
+if (!sleeveBack) return;
 
-  tracklist
-    .querySelectorAll(
-      ".crate-sleeve-track, .crate-sleeve-featured-card"
-    )
+sleeveBack
+  .querySelectorAll(
+    ".crate-sleeve-track, .crate-sleeve-featured-card"
+  )
     .forEach(row => {
       const id = row.dataset.trackId || "";
 
@@ -6095,6 +6114,10 @@ if (
 ) {
   activeDiscoveryPlaybackQueue = [...albumQueue];
 }
+const featuredRegion = $("crateSleeveFeatured");
+
+featuredRegion.replaceChildren();
+
 const featuredCards = createCrateFeaturedCards(
   album,
   albumQueue,
@@ -6102,7 +6125,7 @@ const featuredCards = createCrateFeaturedCards(
 );
 
 if (featuredCards) {
-  content.prepend(featuredCards);
+  featuredRegion.appendChild(featuredCards);
 }
   tracklist.replaceChildren(content);
   tracklist.scrollTop = 0;
