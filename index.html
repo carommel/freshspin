@@ -5537,8 +5537,7 @@ function setCrateSleeveSide(showBack) {
   /* Populate the back of the selected album sleeve */
 function createCrateFeaturedCards(
   album,
-  albumQueue = [],
-  albumTracks = []
+  albumQueue = []
 ) {
   const featuredTracks = Array.isArray(album.featuredTracks)
     ? album.featuredTracks
@@ -5562,10 +5561,6 @@ previewUrl: safeURL(t.previewUrl)
 
   featuredTracks.forEach(track => {
     const id = trackId(track);
-
-    const albumTrack = albumTracks.find(t =>
-      String(t.trackId) === id
-    );
 
     const queue = albumQueue.some(t => trackId(t) === id)
       ? albumQueue
@@ -5637,18 +5632,7 @@ previewUrl: safeURL(t.previewUrl)
       controls.appendChild(button);
     }
 
-    const details = document.createElement("span");
-
-    details.className = "crate-sleeve-featured-meta";
-
-    details.textContent = [
-      Number(albumTrack?.trackNumber) > 0
-        ? "Track " + albumTrack.trackNumber
-        : "",
-      formatDigDuration(albumTrack?.trackTimeMillis)
-    ].filter(Boolean).join(" · ");
-
-    controls.appendChild(details);
+    
 
     info.append(title, artist, albumName, controls);
     card.append(artwork, info);
@@ -6120,8 +6104,7 @@ featuredRegion.replaceChildren();
 
 const featuredCards = createCrateFeaturedCards(
   album,
-  albumQueue,
-  albumTracks
+  albumQueue
 );
 
 if (featuredCards) {
