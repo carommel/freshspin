@@ -4782,8 +4782,66 @@ function getDiscoveryBrowseQueue() {
 
   return getDiscoveryBrowseQueue();
 }
+  function scrollToPlayingCrateTrack() {
+  if (!playing) return;
+
+  const overlay = $("crateSleeveOverlay");
+  const back = $("crateSleeveBack");
+  const tracklist = $("crateSleeveTracklist");
+
+  if (
+    overlay.hidden ||
+    back.hidden ||
+    back.inert ||
+    !tracklist
+  ) {
+    return;
+  }
+
+  const row = Array.from(
+    tracklist.querySelectorAll(
+      ".crate-sleeve-track[data-track-id]"
+    )
+  ).find(item => item.dataset.trackId === playing);
+
+  if (!row) return;
+
+  const listRect = tracklist.getBoundingClientRect();
+  const rowRect = row.getBoundingClientRect();
+
+  const visibleTop = listRect.top + tracklist.clientTop;
+  const visibleBottom = visibleTop + tracklist.clientHeight;
+
+  if (
+    rowRect.top >= visibleTop &&
+    rowRect.bottom <= visibleBottom
+  ) {
+    return;
+  }
+
+  const targetTop =
+    tracklist.scrollTop +
+    rowRect.top -
+    visibleTop -
+    (tracklist.clientHeight - rowRect.height) / 2;
+
+  tracklist.scrollTo({
+    top: Math.max(0, targetTop),
+    behavior: window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches ? "auto" : "smooth"
+  });
+}
   function scrollToPlayingCard() {
   if (!playing) return;
+
+  const crateOverlay = $("crateSleeveOverlay");
+
+  if (crateOverlay && !crateOverlay.hidden) {
+    scrollToPlayingCrateTrack();
+    return;
+  }
+
   if (activeDigPlaybackQueue !== null) return;
  if ($("musicView").hidden) return;
 if ($("feed").hidden) return;
