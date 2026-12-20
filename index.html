@@ -5714,6 +5714,75 @@ card.append(artworkWrap, info);
 
   return section;
 }
+  function getCrateAlbumAppleURL(album) {
+  const albumId = String(album.albumId || "").trim();
+
+  if (!/^\d+$/.test(albumId)) return "";
+
+  const featuredTracks = album.featuredTracks || [];
+
+  for (const track of featuredTracks) {
+    const safeLink = safeMusicPlatformURL(
+      track.listenUrl,
+      "apple"
+    );
+
+    if (!safeLink) continue;
+
+    const url = new URL(safeLink);
+
+    const match = url.pathname.match(
+      /\/album\/(?:[^/]+\/)?(\d+)\/?$/
+    );
+
+    if (!match || match[1] !== albumId) continue;
+
+    url.search = "";
+    url.hash = "";
+
+    return safeMusicPlatformURL(url.href, "apple");
+  }
+
+  return "";
+}
+function getCrateAlbumSearchQuery(album) {
+  return [
+    album.artist,
+    album.albumTitle
+  ]
+    .map(value => String(value || "").trim())
+    .filter(Boolean)
+    .join(" ");
+}
+function createCrateDigAlbum(album) {
+  const albumId = String(album.albumId || "").trim();
+
+  if (!/^\d+$/.test(albumId)) return null;
+
+  const featuredTrack = album.featuredTracks?.[0];
+const digButton = $("crateSleeveDig");
+const digAlbum = createCrateDigAlbum(album);
+const digQuery = getCrateAlbumSearchQuery(album);
+
+digButton.disabled = !digAlbum && !digQuery;
+
+digButton.setAttribute(
+  "aria-label",
+  digAlbum
+    ? "Explore album in DIG"
+    : "Search in DIG"
+);
+  return {
+    collectionId: albumId,
+    collectionName: album.albumTitle || "Unknown album",
+    artistName: album.artist || "Unknown artist",
+    artworkUrl100: album.artwork || "",
+    releaseDate: String(album.releaseYear || ""),
+    primaryGenreName:
+      album.genre || featuredTrack?.genre || "",
+    collectionViewUrl: getCrateAlbumAppleURL(album)
+  };
+}
 function populateCrateSleeveBack(album) {
   const thumbnail = $("crateSleeveThumbnail");
   const featuredTrack = album.featuredTracks?.[0];
@@ -6470,6 +6539,65 @@ $("crateSleevePlay").addEventListener(
     await playTrackById(id);
 
     updateCrateSleevePlayButton();
+  }
+);
+  $("crateSleeveDig").addEventListener(
+  "click",
+  event => {
+    event.stopPropagation();
+
+    const overlay = $("crateSleeveOverlay");
+    const button = $("crateSleeveDig");
+    const album = crateSleeveTracklistSession?.album;
+
+    if (
+      overlay.hidden ||
+      overlay.classList.contains("is-moving") ||
+      button.disabled ||
+      !album
+    ) {
+      return;
+    }
+
+    const digAlbum = createCrateDigAlbum(album);
+    const query = getCrateAlbumSearchQuery(album);
+
+    if (!digAlbum && !query) return;
+
+    pendingDigScanSearch = null;
+
+    closePhysicalCrateSleeve(false);
+    setDigMode(true);
+
+    if (digAlbum) {
+      if ($("digSearchButton").disabled) {
+        digSearchRequest++;
+
+        $("digSearchButton").disabled = false;
+        $("digSearchButton").textContent = "Search Music";
+        $("digStatus").textContent = "";
+        $("digView").classList.remove("has-results");
+        $("digReset").hidden = true;
+      }
+
+      void openDigAlbum(
+        digAlbum.collectionId,
+        digAlbum
+      );
+
+      $("digAlbumBack").focus({
+        preventScroll: true
+      });
+
+      return;
+    }
+
+    if ($("digView").classList.contains("album-open")) {
+      closeDigAlbum();
+    }
+
+    $("digSearchInput").value = query;
+    $("digSearchForm").requestSubmit();
   }
 );
 /* Flip the album sleeve to its back */
@@ -8647,12 +8775,17 @@ function renderDigAlbumTracks(tracks) {
       `).join("")}
     `).join("");
 }
-  async function openDigAlbum(id) {
+  async function openDigAlbum(id, suppliedAlbum = null) {
   const album = digAlbums.find(
-  item => String(item.collectionId) === String(id)
-) || digAlbumHistory.find(
-  item => String(item.collectionId) === String(id)
-);
+    item => String(item.collectionId) === String(id)
+  ) || digAlbumHistory.find(
+    item => String(item.collectionId) === String(id)
+  ) || (
+    suppliedAlbum &&
+    String(suppliedAlbum.collectionId) === String(id)
+      ? suppliedAlbum
+      : null
+  );
 
   if (!album) return;
 addDigAlbumHistory(album);
