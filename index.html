@@ -5760,18 +5760,7 @@ function createCrateDigAlbum(album) {
   if (!/^\d+$/.test(albumId)) return null;
 
   const featuredTrack = album.featuredTracks?.[0];
-const digButton = $("crateSleeveDig");
-const digAlbum = createCrateDigAlbum(album);
-const digQuery = getCrateAlbumSearchQuery(album);
 
-digButton.disabled = !digAlbum && !digQuery;
-
-digButton.setAttribute(
-  "aria-label",
-  digAlbum
-    ? "Explore album in DIG"
-    : "Search in DIG"
-);
   return {
     collectionId: albumId,
     collectionName: album.albumTitle || "Unknown album",
@@ -5787,6 +5776,18 @@ function populateCrateSleeveBack(album) {
   const thumbnail = $("crateSleeveThumbnail");
   const featuredTrack = album.featuredTracks?.[0];
 
+  const digButton = $("crateSleeveDig");
+  const digAlbum = createCrateDigAlbum(album);
+  const digQuery = getCrateAlbumSearchQuery(album);
+
+  digButton.disabled = !digAlbum && !digQuery;
+
+  digButton.setAttribute(
+    "aria-label",
+    digAlbum
+      ? "Explore album in DIG"
+      : "Search in DIG"
+  );
   $("crateSleeveAlbumTitle").textContent =
     album.albumTitle || "Untitled album";
 
