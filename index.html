@@ -5754,6 +5754,47 @@ function getCrateAlbumSearchQuery(album) {
     .filter(Boolean)
     .join(" ");
 }
+  function getCrateAppleActionURL(album) {
+  const directURL = getCrateAlbumAppleURL(album);
+
+  if (directURL) return directURL;
+
+  const query = getCrateAlbumSearchQuery(album);
+
+  if (!query) return "";
+
+  return safeMusicPlatformURL(
+    "https://music.apple.com/ca/search?term=" +
+      encodeURIComponent(query),
+    "apple"
+  );
+}
+
+function getCrateSpotifyActionURL(album) {
+  const directURL = safeMusicPlatformURL(
+    album.spotifyUrl,
+    "spotify"
+  );
+
+  if (
+    directURL &&
+    /^\/album\/[a-zA-Z0-9]+\/?$/.test(
+      new URL(directURL).pathname
+    )
+  ) {
+    return directURL;
+  }
+
+  const query = getCrateAlbumSearchQuery(album);
+
+  if (!query) return "";
+
+  return safeMusicPlatformURL(
+    "https://open.spotify.com/search/" +
+      encodeURIComponent(query),
+    "spotify"
+  );
+}
 function createCrateDigAlbum(album) {
   const albumId = String(album.albumId || "").trim();
 
@@ -5788,6 +5829,35 @@ function populateCrateSleeveBack(album) {
       ? "Explore album in DIG"
       : "Search in DIG"
   );
+  const appleButton = $("crateSleeveApple");
+const spotifyButton = $("crateSleeveSpotify");
+
+const appleURL = getCrateAppleActionURL(album);
+const spotifyURL = getCrateSpotifyActionURL(album);
+
+appleButton.dataset.url = appleURL;
+spotifyButton.dataset.url = spotifyURL;
+
+appleButton.disabled = !appleURL;
+spotifyButton.disabled = !spotifyURL;
+
+appleButton.setAttribute(
+  "aria-label",
+  !appleURL
+    ? "Apple Music link unavailable"
+    : new URL(appleURL).pathname.startsWith("/ca/search")
+      ? "Search album on Apple Music"
+      : "Open album in Apple Music"
+);
+
+spotifyButton.setAttribute(
+  "aria-label",
+  !spotifyURL
+    ? "Spotify link unavailable"
+    : new URL(spotifyURL).pathname.startsWith("/search/")
+      ? "Find album on Spotify"
+      : "Open album in Spotify"
+);
   $("crateSleeveAlbumTitle").textContent =
     album.albumTitle || "Untitled album";
 
@@ -6626,6 +6696,40 @@ crateDigReturnContext = {
     $("digSearchForm").requestSubmit();
   }
 );
+
+  [
+  ["crateSleeveApple", "apple"],
+  ["crateSleeveSpotify", "spotify"]
+].forEach(([id, platform]) => {
+  const button = $(id);
+
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+
+    const overlay = $("crateSleeveOverlay");
+
+    if (
+      overlay.hidden ||
+      overlay.classList.contains("is-moving") ||
+      button.disabled
+    ) {
+      return;
+    }
+
+    const url = safeMusicPlatformURL(
+      button.dataset.url,
+      platform
+    );
+
+    if (!url) return;
+
+    window.open(
+      url,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  });
+});
 /* Flip the album sleeve to its back */
 
 $("crateSleeveFlipToBack").addEventListener(
