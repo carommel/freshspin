@@ -5935,6 +5935,7 @@ async function fetchCrateAlbumTracks(albumId) {
   /* Currently opened sleeve tracklist session */
 
 let crateSleeveTracklistSession = null;
+  let crateDigReturnContext = null;
   function setCrateSleeveTracklistStatus(message) {
   const tracklist = $("crateSleeveTracklist");
 
@@ -6310,12 +6311,22 @@ async function loadCrateSleeveTracklist() {
       return;
     }
 
-    renderCrateAlbumTracklist(
-      tracks,
-      session.album
-    );
+   renderCrateAlbumTracklist(
+  tracks,
+  session.album
+);
 
-    session.status = "ready";
+if (session.restoreContext) {
+  $("crateSleeveTracklist").scrollTop =
+    session.restoreContext.tracklistScrollTop;
+
+  $("crateSleeveFeatured").scrollTop =
+    session.restoreContext.featuredScrollTop;
+
+  session.restoreContext = null;
+}
+
+session.status = "ready";
 
   } catch (error) {
     if (
@@ -6337,7 +6348,7 @@ async function loadCrateSleeveTracklist() {
     );
   }
 }
-function openPhysicalCrateSleeve() {
+function openPhysicalCrateSleeve(restoreContext = null) {
   const overlay = $("crateSleeveOverlay");
 
   if (!overlay.hidden) return;
@@ -6393,9 +6404,10 @@ function openPhysicalCrateSleeve() {
       resetCrateSleeveFlip();
 
   crateSleeveTracklistSession = {
-    album,
-    status: "idle"
-  };
+  album,
+  status: "idle",
+  restoreContext
+};
 
   populateCrateSleeveBack(album);
 
@@ -6405,7 +6417,12 @@ function openPhysicalCrateSleeve() {
 
   overlay.hidden = false;
 
-  function focusCloseButton() {
+if (restoreContext) {
+  setCrateSleeveSide(true);
+  return;
+}
+
+function focusCloseButton() {
     if (!overlay.hidden) {
       $("crateSleeveClose").focus({
         preventScroll: true
@@ -6564,7 +6581,15 @@ $("crateSleevePlay").addEventListener(
     const query = getCrateAlbumSearchQuery(album);
 
     if (!digAlbum && !query) return;
-
+crateDigReturnContext = {
+  albumKey: album.key,
+  tracklistScrollTop:
+    $("crateSleeveTracklist").scrollTop,
+  featuredScrollTop:
+    $("crateSleeveFeatured").scrollTop,
+  fromFallback: !digAlbum,
+  pendingFallbackSearch: !digAlbum
+};
     pendingDigScanSearch = null;
 
     closePhysicalCrateSleeve(false);
@@ -7455,7 +7480,8 @@ function updateBottomNavigation() {
 }
 /* ===== END BOTTOM NAVIGATION STATE ===== */ 
   function setDigMode(open) {
-    if (!open) {
+   if (!open) {
+  crateDigReturnContext = null;
   resetDigScan(true);
 }
       $("sessionsView").hidden = true;
@@ -7498,6 +7524,8 @@ $("navManualDig").addEventListener("click", () => {
 });
 
 $("digBack").addEventListener("click", () => {
+  if (returnToPhysicalCrateFromDig()) return;
+
   setDigMode(false);
 });
   $("homeLogo").addEventListener("click", () => {
@@ -8472,6 +8500,11 @@ $("digSearchClear").addEventListener("click", () => {
 const scanMatch = pendingDigScanSearch;
 pendingDigScanSearch = null;
   if (!query) return;
+    if (crateDigReturnContext?.pendingFallbackSearch) {
+  crateDigReturnContext.pendingFallbackSearch = false;
+} else {
+  crateDigReturnContext = null;
+}
    if (!scanMatch) {
   resetDigScan();
 }
@@ -8789,11 +8822,19 @@ function renderDigAlbumTracks(tracks) {
   );
 
   if (!album) return;
+    if (
+  !suppliedAlbum &&
+  !crateDigReturnContext?.fromFallback
+) {
+  crateDigReturnContext = null;
+}
 addDigAlbumHistory(album);
-    $("digAlbumBack").textContent =
-  $("digView").classList.contains("has-results")
-    ? "← Back to Results"
-    : "← Back to Dig & Scan";
+   $("digAlbumBack").textContent =
+  crateDigReturnContext
+    ? "← Back to Crate"
+    : $("digView").classList.contains("has-results")
+      ? "← Back to Results"
+      : "← Back to Dig & Scan";
   selectedDigAlbum = album;
   digResultsScrollPosition = window.scrollY;
     const requestId = ++digAlbumRequest;
@@ -8975,7 +9016,38 @@ $("digResults").addEventListener("click", e => {
   });
 }
 
+function returnToPhysicalCrateFromDig() {
+  const context = crateDigReturnContext;
+
+  if (!context) return false;
+
+  crateDigReturnContext = null;
+
+  if ($("digView").classList.contains("album-open")) {
+    closeDigAlbum();
+  }
+
+  setDigMode(false);
+
+  if ($("physicalCrateView").hidden) return true;
+
+  const albumIndex = physicalCrateAlbums.findIndex(
+    album => album.key === context.albumKey
+  );
+
+  if (albumIndex === -1) return true;
+
+  physicalCrateIndex = albumIndex;
+
+  renderPhysicalCrate();
+  openPhysicalCrateSleeve(context);
+
+  return true;
+}
+
 $("digAlbumBack").addEventListener("click", () => {
+  if (returnToPhysicalCrateFromDig()) return;
+
   closeDigAlbum();
 });
   function renderDigAlbums() {
