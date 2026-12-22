@@ -5813,7 +5813,7 @@ function createCrateDigAlbum(album) {
     collectionViewUrl: getCrateAlbumAppleURL(album)
   };
 }
-function populateCrateSleeveBack(album) {
+  function populateCrateSleeveBack(album) {
   const thumbnail = $("crateSleeveThumbnail");
   const featuredTrack = album.featuredTracks?.[0];
 
@@ -5893,6 +5893,157 @@ if (featuredCards) {
   featuredRegion.scrollTop = 0;
   tracklist.scrollTop = 0;
   updateCrateSleeveTrackPlayback();
+}
+  /* ===== PHYSICAL CRATE — REVEAL NEXT RECORD ===== */
+  function updateCrateSleeveCollectionButtons() {
+  const saveButton = $("crateSleeveSave");
+  const likeButton = $("crateSleeveLike");
+
+  const featuredTrack =
+    crateSleeveTracklistSession?.album?.featuredTracks?.[0];
+
+  const id = featuredTrack
+    ? trackId(featuredTrack)
+    : "";
+
+  const available = !!id && !!getTrack(id);
+
+  const isSaved = available && saved.has(id);
+  const isLiked = available && likedSongs.has(id);
+
+  saveButton.dataset.trackId = id;
+  likeButton.dataset.trackId = id;
+
+  saveButton.disabled = !available;
+
+  likeButton.disabled =
+    !available ||
+    !likesReady ||
+    pendingLikes.has(id);
+
+  saveButton.setAttribute(
+    "aria-pressed",
+    String(isSaved)
+  );
+
+  likeButton.setAttribute(
+    "aria-pressed",
+    String(isLiked)
+  );
+
+  saveButton.setAttribute(
+    "aria-label",
+    isSaved
+      ? "Remove featured song from My Crate"
+      : "Save featured song to My Crate"
+  );
+
+  likeButton.setAttribute(
+    "aria-label",
+    isLiked
+      ? "Unlike featured song"
+      : "Like featured song"
+  );
+
+  const saveIcon = saveButton.querySelector("svg");
+  const likeIcon = likeButton.querySelector("svg");
+
+  saveIcon?.setAttribute(
+    "stroke",
+    isSaved ? "#c8a45d" : "currentColor"
+  );
+
+  likeIcon?.setAttribute(
+    "stroke",
+    isLiked ? "#c8a45d" : "currentColor"
+  );
+
+  likeIcon?.setAttribute(
+    "fill",
+    isLiked ? "#c8a45d" : "none"
+  );
+}
+function populateCrateSleeveBack(album) {
+  const thumbnail = $("crateSleeveThumbnail");
+  const featuredTrack = album.featuredTracks?.[0];
+
+  const digButton = $("crateSleeveDig");
+  const digAlbum = createCrateDigAlbum(album);
+  const digQuery = getCrateAlbumSearchQuery(album);
+
+  digButton.disabled = !digAlbum && !digQuery;
+
+  digButton.setAttribute(
+    "aria-label",
+    digAlbum
+      ? "Explore album in DIG"
+      : "Search in DIG"
+  );
+  const appleButton = $("crateSleeveApple");
+const spotifyButton = $("crateSleeveSpotify");
+
+const appleURL = getCrateAppleActionURL(album);
+const spotifyURL = getCrateSpotifyActionURL(album);
+
+appleButton.dataset.url = appleURL;
+spotifyButton.dataset.url = spotifyURL;
+
+appleButton.disabled = !appleURL;
+spotifyButton.disabled = !spotifyURL;
+
+appleButton.setAttribute(
+  "aria-label",
+  !appleURL
+    ? "Apple Music link unavailable"
+    : new URL(appleURL).pathname.startsWith("/ca/search")
+      ? "Search album on Apple Music"
+      : "Open album in Apple Music"
+);
+
+spotifyButton.setAttribute(
+  "aria-label",
+  !spotifyURL
+    ? "Spotify link unavailable"
+    : new URL(spotifyURL).pathname.startsWith("/search/")
+      ? "Find album on Spotify"
+      : "Open album in Spotify"
+);
+  $("crateSleeveAlbumTitle").textContent =
+    album.albumTitle || "Untitled album";
+
+  $("crateSleeveArtist").textContent =
+    album.artist || "Unknown artist";
+
+  $("crateSleeveAlbumDetails").textContent = [
+    album.releaseYear,
+    featuredTrack?.genre
+  ].filter(Boolean).join(" · ");
+
+  thumbnail.alt = "";
+
+  if (album.artwork) {
+    thumbnail.src = album.artwork;
+  } else {
+    thumbnail.removeAttribute("src");
+  }
+
+   const tracklist = $("crateSleeveTracklist");
+
+  tracklist.replaceChildren();
+
+  const featuredRegion = $("crateSleeveFeatured");
+
+featuredRegion.replaceChildren();
+
+const featuredCards = createCrateFeaturedCards(album);
+
+if (featuredCards) {
+  featuredRegion.appendChild(featuredCards);
+}
+   featuredRegion.scrollTop = 0;
+  tracklist.scrollTop = 0;
+  updateCrateSleeveTrackPlayback();
+  updateCrateSleeveCollectionButtons();
 }
   /* ===== PHYSICAL CRATE — REVEAL NEXT RECORD ===== */
 
@@ -6730,8 +6881,59 @@ crateDigReturnContext = {
     );
   });
 });
-/* Flip the album sleeve to its back */
+  /* Like or unlike the primary featured song */
 
+$("crateSleeveLike").addEventListener(
+  "click",
+  async event => {
+    event.stopPropagation();
+
+    const overlay = $("crateSleeveOverlay");
+    const button = $("crateSleeveLike");
+
+    if (
+      overlay.hidden ||
+      overlay.classList.contains("is-moving") ||
+      button.disabled ||
+      !crateSleeveTracklistSession
+    ) {
+      return;
+    }
+
+    const id = button.dataset.trackId || "";
+
+    if (!id || !getTrack(id)) return;
+
+    await toggleLikedTrack(id);
+  }
+);
+/* Flip the album sleeve to its back */
+/* Save or remove the primary featured song */
+
+$("crateSleeveSave").addEventListener(
+  "click",
+  event => {
+    event.stopPropagation();
+
+    const overlay = $("crateSleeveOverlay");
+    const button = $("crateSleeveSave");
+
+    if (
+      overlay.hidden ||
+      overlay.classList.contains("is-moving") ||
+      button.disabled ||
+      !crateSleeveTracklistSession
+    ) {
+      return;
+    }
+
+    const id = button.dataset.trackId || "";
+
+    if (!id || !getTrack(id)) return;
+
+    toggleSavedTrack(id);
+  }
+);
 $("crateSleeveFlipToBack").addEventListener(
   "click",
   event => {
@@ -7146,6 +7348,7 @@ ${!likesReady ? 'disabled' : ''}
     filtered.length > visibleCount ? "block" : "none";
 
   updateDiscoveryView();
+  updateCrateSleeveCollectionButtons();
 }
   $("feedViewButton").addEventListener("click", () => {
   if (discoveryView === "feed") return;
@@ -7292,6 +7495,68 @@ async function playTrackById(id) {
 
   await playTrackById(id);
 });
+  async function toggleLikedTrack(id) {
+  if (!likesReady || !id) return;
+
+  if (pendingLikes.has(id)) return;
+
+  pendingLikes.add(id);
+
+  const wasLiked = likedSongs.has(id);
+
+  if (wasLiked) {
+    likedSongs.delete(id);
+  } else {
+    likedSongs.add(id);
+  }
+
+  render();
+
+  try {
+    const { data: { user }, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+      throw userError || new Error("No Likes session");
+    }
+
+    if (wasLiked) {
+      const { error } = await supabaseClient
+        .from("song_likes")
+        .delete()
+        .eq("song_id", id)
+        .eq("visitor_id", user.id);
+
+      if (error) throw error;
+    } else {
+      const { error } = await supabaseClient
+        .from("song_likes")
+        .insert({
+          song_id: id,
+          visitor_id: user.id
+        });
+
+      if (error) throw error;
+    }
+
+  } catch (error) {
+    console.error("Could not save Like:", error);
+
+    if (wasLiked) {
+      likedSongs.add(id);
+    } else {
+      likedSongs.delete(id);
+    }
+
+    render();
+
+    alert("Couldn't save your Like. Please try again.");
+
+  } finally {
+    pendingLikes.delete(id);
+    updateCrateSleeveCollectionButtons();
+  }
+}
 $("feed").addEventListener("click", async e => {
     const dig = e.target.closest("[data-dig]");
 
@@ -7325,77 +7590,10 @@ $("feed").addEventListener("click", async e => {
   const like = e.target.closest("[data-like]");
 
 
-if (like) {
-  
-if (!likesReady) return;
-
-  const id = like.dataset.like;
-
-  if (pendingLikes.has(id)) return;
-  pendingLikes.add(id);
-
-  // Remember the original state
-  const wasLiked = likedSongs.has(id);
-
-  // Update the heart immediately
-  if (wasLiked) {
-    likedSongs.delete(id);
-  } else {
-    likedSongs.add(id);
+  if (like) {
+    await toggleLikedTrack(like.dataset.like);
+    return;
   }
-
-  render();
-
-  try {
-    const { data: { user }, error: userError } =
-      await supabaseClient.auth.getUser();
-
-    if (userError || !user) {
-      throw userError || new Error("No Likes session");
-    }
-
-    if (wasLiked) {
-      // Remove the Like from Supabase
-      const { error } = await supabaseClient
-        .from("song_likes")
-        .delete()
-        .eq("song_id", id)
-        .eq("visitor_id", user.id);
-
-      if (error) throw error;
-    } else {
-      // Save the Like to Supabase
-      const { error } = await supabaseClient
-        .from("song_likes")
-        .insert({
-          song_id: id,
-          visitor_id: user.id
-        });
-
-      if (error) throw error;
-    }
-  } catch (error) {
-    console.error("Could not save Like:", error);
-
-    // Restore the original heart if saving fails
-    if (wasLiked) {
-      likedSongs.add(id);
-    } else {
-      likedSongs.delete(id);
-    }
-
-    render();
-    alert("Couldn't save your Like. Please try again.");
-  } finally {
-    // Allow this song to be clicked again
-    pendingLikes.delete(id);
-  }
-
-  return;
-}
-
-
-
   if (play) {
     const id = play.dataset.play;
 
