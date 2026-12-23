@@ -2428,7 +2428,42 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
   background: #211810;
 }
+.crate-boundary-message {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 10;
 
+  max-width: calc(100% - 24px);
+  padding: 7px 16px;
+
+  border: 1px solid rgba(200, 164, 93, 0.35);
+  border-radius: 20px;
+
+  background: rgba(20, 16, 12, 0.90);
+  color: #c8a45d;
+
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  text-align: center;
+  white-space: nowrap;
+
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+
+.crate-boundary-message:empty {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crate-boundary-message {
+    transition: none;
+  }
+}
 .crate-scene-image {
   position: absolute;
   inset: 0;
@@ -3689,7 +3724,11 @@ margin-bottom: 0;
 
   <div class="physical-crate-scene"
        id="physicalCrateScene">
-
+<div id="physicalCrateBoundary"
+     class="crate-boundary-message"
+     role="status"
+     aria-live="polite"
+     aria-atomic="true"></div>
     <img class="crate-scene-image"
          src="./assets/crate/crate-scene-square-v1.webp"
          alt=""
@@ -5022,7 +5061,24 @@ function updatePhysicalCrateAlbums(sourceTracks) {
     physicalCrateAlbums[physicalCrateIndex].key;
 }
   // Physical Record Crate — navigate between albums
+let physicalCrateBoundaryTimer = null;
 
+function clearPhysicalCrateBoundary() {
+  clearTimeout(physicalCrateBoundaryTimer);
+  physicalCrateBoundaryTimer = null;
+
+  $("physicalCrateBoundary").textContent = "";
+}
+
+function showPhysicalCrateBoundary(message) {
+  clearTimeout(physicalCrateBoundaryTimer);
+
+  $("physicalCrateBoundary").textContent = message;
+
+  physicalCrateBoundaryTimer = setTimeout(() => {
+    clearPhysicalCrateBoundary();
+  }, 1800);
+}
 function movePhysicalCrate(direction) {
   if (
     musicLibraryState !== "ready" ||
@@ -5032,14 +5088,19 @@ function movePhysicalCrate(direction) {
     return false;
   }
 
-  const nextIndex = physicalCrateIndex + direction;
+    const nextIndex = physicalCrateIndex + direction;
 
-  if (
-    nextIndex < 0 ||
-    nextIndex >= physicalCrateAlbums.length
-  ) {
+  if (nextIndex < 0) {
+    showPhysicalCrateBoundary("Beginning of crate");
     return false;
   }
+
+  if (nextIndex >= physicalCrateAlbums.length) {
+    showPhysicalCrateBoundary("End of crate");
+    return false;
+  }
+
+  clearPhysicalCrateBoundary();
 
   const stack = $("physicalCrateRecords");
 
@@ -6585,8 +6646,7 @@ function openPhysicalCrateSleeve(restoreContext = null) {
 
   const album = physicalCrateAlbums[physicalCrateIndex];
 
-  if (!album) return;
-  /* Associate the sleeve with its featured discovery */
+   if (!album) return;
 
   const featuredTrack = album.featuredTracks?.[0];
 
