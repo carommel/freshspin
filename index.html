@@ -4720,7 +4720,7 @@ $("miniSave").setAttribute(
   : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   updateToolbarVisibility();
 }
-function getAvailableTracks() {
+function getAvailableTracks(fullArchive = false) {
   if (tab === "saved") {
     const combined = new Map();
 
@@ -4737,22 +4737,24 @@ function getAvailableTracks() {
     });
 
     return [...saved]
-  .reverse()
-  .map(id => combined.get(id))
-  .filter(Boolean);
+      .reverse()
+      .map(id => combined.get(id))
+      .filter(Boolean);
   }
 
   if (tab === "all") {
-    return tracks.slice(0, ALL_LIMIT);
+    return fullArchive
+      ? tracks
+      : tracks.slice(0, ALL_LIMIT);
   }
 
   return tracks.filter(t => t.category === tab);
 }
-function getDiscoveryBrowseQueue() {
+function getDiscoveryBrowseQueue(fullArchive = false) {
   const q = $("search").value.trim().toLowerCase();
   const g = $("genre").value.toLowerCase();
 
-  return getAvailableTracks().filter(t => {
+    return getAvailableTracks(fullArchive).filter(t => {
     const genre = String(t.genre || "").toLowerCase();
 
     const searchable = (
@@ -6769,8 +6771,8 @@ $("crateSleevePlay").addEventListener(
 
     /* Start a new Discovery playback queue */
 
-    activeDiscoveryPlaybackQueue = [
-      ...getDiscoveryBrowseQueue()
+        activeDiscoveryPlaybackQueue = [
+      ...getDiscoveryBrowseQueue(true)
     ];
 
     activeDigPlaybackQueue = null;
@@ -7126,7 +7128,7 @@ function render() {
   const q = $("search").value.trim().toLowerCase();
   const g = $("genre").value.toLowerCase();
 
-  const filtered = getAvailableTracks().filter(t => {
+    const matchesFilters = t => {
     const genre = String(t.genre || "").toLowerCase();
     const searchable = (
       String(t.title || "") + " " +
@@ -7138,10 +7140,18 @@ function render() {
       (g === "all" || genre.includes(g)) &&
       searchable.includes(q)
     );
-  });
-if (tab !== "saved") {
-  updatePhysicalCrateAlbums(filtered);
-}
+  };
+
+  const filtered =
+    getAvailableTracks().filter(matchesFilters);
+
+  if (tab !== "saved") {
+    const crateTracks = tab === "all"
+      ? getAvailableTracks(true).filter(matchesFilters)
+      : filtered;
+
+    updatePhysicalCrateAlbums(crateTracks);
+  }
   const shown = filtered.slice(0, visibleCount);
 
  $("status").textContent =
