@@ -5041,18 +5041,75 @@ function buildPhysicalCrateAlbums(sourceTracks) {
   return Array.from(albums.values());
 }
   // Physical Record Crate — update collection and preserve selection
+let physicalCrateSavedKey = "";
+let physicalCrateDiscoverSelection = null;
+
 function updatePhysicalCrateAlbums(sourceTracks) {
-  const categoryChanged = physicalCrateCategory !== tab;
+  const categoryChanged =
+    physicalCrateCategory !== tab;
+
+  const previousIndex = physicalCrateIndex;
+
+  let previousKey = physicalCrateActiveKey;
+
   if (categoryChanged) {
     closePhysicalCrateSleeve(false);
+
+    if (tab === "saved") {
+      physicalCrateDiscoverSelection = {
+        category: physicalCrateCategory,
+        key: physicalCrateActiveKey
+      };
+
+      previousKey = physicalCrateSavedKey;
+
+    } else if (physicalCrateCategory === "saved") {
+      physicalCrateSavedKey =
+        physicalCrateActiveKey;
+
+      previousKey =
+        physicalCrateDiscoverSelection?.category === tab
+          ? physicalCrateDiscoverSelection.key
+          : "";
+
+    } else {
+      previousKey = "";
+    }
   }
-  const previousKey = categoryChanged
-    ? ""
-    : physicalCrateActiveKey;
 
   physicalCrateCategory = tab;
 
-  physicalCrateAlbums = buildPhysicalCrateAlbums(sourceTracks);
+  physicalCrateAlbums =
+    buildPhysicalCrateAlbums(sourceTracks);
+
+  if (
+    tab === "saved" &&
+    crateSleeveTracklistSession
+  ) {
+    const openedAlbum =
+      crateSleeveTracklistSession.album;
+
+    const updatedAlbum =
+      physicalCrateAlbums.find(
+        album => album.key === openedAlbum.key
+      );
+
+    const previousIds =
+      openedAlbum.featuredTracks.map(trackId);
+
+    const updatedIds =
+      updatedAlbum?.featuredTracks.map(trackId) || [];
+
+    if (
+      !updatedAlbum ||
+      previousIds.length !== updatedIds.length ||
+      previousIds.some(
+        (id, index) => id !== updatedIds[index]
+      )
+    ) {
+      closePhysicalCrateSleeve(false);
+    }
+  }
 
   if (physicalCrateAlbums.length === 0) {
     physicalCrateIndex = 0;
@@ -5060,12 +5117,20 @@ function updatePhysicalCrateAlbums(sourceTracks) {
     return;
   }
 
-  const preservedIndex = physicalCrateAlbums.findIndex(
-    album => album.key === previousKey
-  );
+  const preservedIndex =
+    physicalCrateAlbums.findIndex(
+      album => album.key === previousKey
+    );
 
   physicalCrateIndex =
-    preservedIndex >= 0 ? preservedIndex : 0;
+    preservedIndex >= 0
+      ? preservedIndex
+      : tab === "saved" && !categoryChanged && previousKey
+        ? Math.min(
+            previousIndex,
+            physicalCrateAlbums.length - 1
+          )
+        : 0;
 
   physicalCrateActiveKey =
     physicalCrateAlbums[physicalCrateIndex].key;
@@ -5091,7 +5156,7 @@ function showPhysicalCrateBoundary(message) {
 }
 function movePhysicalCrate(direction) {
   if (
-    musicLibraryState !== "ready" ||
+        (tab !== "saved" && musicLibraryState !== "ready") ||
     physicalCrateAlbums.length === 0 ||
     ![-1, 1].includes(direction)
   ) {
@@ -5198,8 +5263,10 @@ function renderPhysicalCrate() {
   const stack = $("physicalCrateRecords");
   const emptyState = $("physicalCrateEmpty");
 
+   const isMyCrate = tab === "saved";
+
   const hasAlbums =
-    musicLibraryState === "ready" &&
+    (isMyCrate || musicLibraryState === "ready") &&
     physicalCrateAlbums.length > 0;
 
   $("physicalCrateScene").hidden = !hasAlbums;
@@ -5208,7 +5275,21 @@ function renderPhysicalCrate() {
   stack.replaceChildren();
 
   if (!hasAlbums) {
-    if (musicLibraryState === "loading") {
+    if (isMyCrate) {
+      if (saved.size === 0) {
+        emptyState.textContent =
+          "Your crate is empty. Save songs from Discover or DIG to start your collection.";
+      } else if (musicLibraryState === "loading") {
+        emptyState.textContent =
+          "Loading your saved records...";
+      } else if (musicLibraryState === "error") {
+        emptyState.textContent =
+          "Your saved records are currently unavailable.";
+      } else {
+        emptyState.textContent =
+          "No matching records in your crate.";
+      }
+    } else if (musicLibraryState === "loading") {
       emptyState.textContent = "Loading records...";
     } else if (musicLibraryState === "error") {
       emptyState.textContent =
@@ -6648,7 +6729,7 @@ function openPhysicalCrateSleeve(restoreContext = null) {
   if (!overlay.hidden) return;
 
   if (
-    musicLibraryState !== "ready" ||
+        (tab !== "saved" && musicLibraryState !== "ready") ||
     $("physicalCrateView").hidden
   ) {
     return;
@@ -6875,6 +6956,7 @@ $("crateSleevePlay").addEventListener(
 
     if (!digAlbum && !query) return;
 crateDigReturnContext = {
+  category: tab,
   albumKey: album.key,
   tracklistScrollTop:
     $("crateSleeveTracklist").scrollTop,
@@ -7065,8 +7147,7 @@ function updateStationaryCrateLayout() {
   const dock = $("bottomPlayerDock");
 
   const isCrateVisible =
-    discoveryView === "crate" &&
-    tab !== "saved" &&
+        (tab === "saved" || discoveryView === "crate") &&
     !$("musicView").hidden &&
     !$("physicalCrateView").hidden &&
     !scene.hidden &&
@@ -7141,7 +7222,7 @@ function updateStationaryCrateLayout() {
   function updateDiscoveryView() {
   const isSavedView = tab === "saved";
   const isPhysicalCrate =
-    !isSavedView && discoveryView === "crate";
+       isSavedView || discoveryView === "crate";
   if (!isPhysicalCrate || $("musicView").hidden) {
     closePhysicalCrateSleeve(false);
   }
@@ -7215,13 +7296,11 @@ function render() {
   const filtered =
     getAvailableTracks().filter(matchesFilters);
 
-  if (tab !== "saved") {
-    const crateTracks = tab === "all"
-      ? getAvailableTracks(true).filter(matchesFilters)
-      : filtered;
+   const crateTracks = tab === "all"
+    ? getAvailableTracks(true).filter(matchesFilters)
+    : filtered;
 
-    updatePhysicalCrateAlbums(crateTracks);
-  }
+  updatePhysicalCrateAlbums(crateTracks);
   const shown = filtered.slice(0, visibleCount);
 
  $("status").textContent =
@@ -9215,12 +9294,14 @@ function renderDigAlbumTracks(tracks) {
   crateDigReturnContext = null;
 }
 addDigAlbumHistory(album);
-   $("digAlbumBack").textContent =
-  crateDigReturnContext
-    ? "← Back to Crate"
-    : $("digView").classList.contains("has-results")
-      ? "← Back to Results"
-      : "← Back to Dig & Scan";
+    $("digAlbumBack").textContent =
+    crateDigReturnContext
+      ? crateDigReturnContext.category === "saved"
+        ? "← Back to My Crate"
+        : "← Back to Crate"
+      : $("digView").classList.contains("has-results")
+        ? "← Back to Results"
+        : "← Back to Dig & Scan";
   selectedDigAlbum = album;
   digResultsScrollPosition = window.scrollY;
     const requestId = ++digAlbumRequest;
@@ -9408,7 +9489,7 @@ function returnToPhysicalCrateFromDig() {
   if (!context) return false;
 
   crateDigReturnContext = null;
-
+  if (context.category !== tab) return false;
   if ($("digView").classList.contains("album-open")) {
     closeDigAlbum();
   }
@@ -9424,7 +9505,8 @@ function returnToPhysicalCrateFromDig() {
   if (albumIndex === -1) return true;
 
   physicalCrateIndex = albumIndex;
-
+  physicalCrateActiveKey =
+    physicalCrateAlbums[albumIndex].key;
   renderPhysicalCrate();
   openPhysicalCrateSleeve(context);
 
