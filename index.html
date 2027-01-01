@@ -1140,17 +1140,101 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
   width: auto;
   margin: 0;
+  height: 24px;
+
+  background: transparent;
+}
+
+.mini-progress::before {
+  content: "";
+  position: absolute;
+
+  left: 0;
+  right: 0;
+  top: 50%;
+
   height: 2px;
+  transform: translateY(-50%);
 
   background: rgba(245, 232, 208, 0.18);
   border-radius: 2px;
-  overflow: hidden;
 }
 
 #miniProgressFill {
+  position: absolute;
+
+  left: 0;
+  top: 50%;
+
   width: 0%;
-  height: 100%;
+  height: 2px;
+
+  transform: translateY(-50%);
+
   background: #c8a45d;
+  border-radius: 2px;
+
+  pointer-events: none;
+}
+
+#miniSeek {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  padding: 0;
+  margin: 0;
+
+  appearance: none;
+  -webkit-appearance: none;
+
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+#miniSeek::-webkit-slider-runnable-track {
+  height: 2px;
+  background: transparent;
+}
+
+#miniSeek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+
+  background: #d9b45f;
+  border: none;
+  border-radius: 50%;
+}
+
+#miniSeek::-moz-range-track {
+  height: 2px;
+  background: transparent;
+}
+
+#miniSeek::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+
+  background: #d9b45f;
+  border: none;
+  border-radius: 50%;
+}
+
+#miniSeek:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#miniSeek:focus-visible {
+  outline: 2px solid #c8a45d;
+  outline-offset: -2px;
 }
 /* Leave room above music cards when scrolling */
 #feed .card {
@@ -2131,7 +2215,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 --nav-expansion-height: 0px;
  --floating-nav-height: 56px;
 --floating-camera-size: clamp(60px, 19vw, 70px);
-  --floating-nav-gap: 16px;
+ --floating-nav-gap: var(--recs-standalone-nav-gap, 16px);
   --floating-dock-gap: 8px;
 
   --floating-camera-overhang: calc(
@@ -2195,7 +2279,8 @@ transition:
 .floating-bottom-shell:has(
   > .bottom-player-dock.is-open
 ) > .bottom-nav {
-  height: calc(var(--floating-camera-size) + 12px);
+  height: calc(var(--floating-camera-size) + 20px);
+  padding-bottom: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2316,7 +2401,7 @@ height: 30px;
 
 .floating-bottom-shell {
   --floating-player-clearance: 4px;
-
+--floating-player-height: 76px;
   position: fixed;
   bottom: var(--floating-nav-bottom);
 
@@ -2356,17 +2441,18 @@ backdrop-filter: blur(12px);
   pointer-events: none;
 
   transition:
-    height 550ms cubic-bezier(0.3, 0.65, 0.25, 1);
+  height 550ms cubic-bezier(0.3, 0.65, 0.25, 1),
+  padding-bottom 550ms cubic-bezier(0.3, 0.65, 0.25, 1);
 }
 
 .bottom-player-dock.is-open {
   height: calc(
-    64px + var(--floating-player-clearance)
+    var(--floating-player-height)
+    + var(--floating-player-clearance)
   );
 
   pointer-events: auto;
 }
-
 .bottom-player-dock .mini-player {
   position: absolute;
 
@@ -2375,10 +2461,10 @@ backdrop-filter: blur(12px);
   bottom: var(--floating-player-clearance);
 
   width: 100%;
-  height: 64px;
+  height: var(--floating-player-height);
 
   margin: 0;
-  padding: 8px 10px 10px;
+  padding: 8px 10px 24px;
   gap: 6px;
 
   background: transparent;
@@ -3773,7 +3859,8 @@ margin-bottom: 0;
 
 .floating-bottom-shell #miniSave,
 .floating-bottom-shell #miniPrevious,
-.floating-bottom-shell #miniNext {
+.floating-bottom-shell #miniNext,
+.floating-bottom-shell #miniStop {
   width: 30px;
   min-width: 30px;
   height: 44px;
@@ -3792,13 +3879,36 @@ margin-bottom: 0;
 /* ===== END CONNECTED MINI PLAYER CONTROLS ===== */
 /* ===== HOME SCREEN NAVIGATION POSITION ===== */
 
-@media (display-mode: standalone) {
-  body {
-    --floating-nav-gap: 32px;
+@media (display-mode: standalone),
+       (display-mode: fullscreen) and (pointer: coarse) {
+  :root {
+    --recs-standalone-nav-gap: 40px;
   }
 }
 
+html.recs-standalone {
+  --recs-standalone-nav-gap: 40px;
+}
+
 /* ===== END HOME SCREEN NAVIGATION POSITION ===== */
+  /* ===== MINI PLAYER STOP BUTTON ===== */
+
+.floating-bottom-shell #miniStop {
+  display: grid;
+  place-items: center;
+
+  background: transparent;
+  border: none;
+  color: #f5f1e8;
+
+  margin: 0;
+  padding: 0;
+
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ===== END MINI PLAYER STOP BUTTON ===== */
 </style>
 </head>
 <body>
@@ -4549,7 +4659,18 @@ margin-bottom: 0;
     </button>
 
     <button id="miniPlayPause" aria-label="Play or pause">▶</button>
-
+<button id="miniStop"
+        type="button"
+        aria-label="Stop preview">
+  <svg width="22" height="22"
+       viewBox="0 0 24 24"
+       fill="currentColor"
+       aria-hidden="true">
+    <rect x="6" y="6"
+          width="12" height="12"
+          rx="1.5"/>
+  </svg>
+</button>
     <button id="miniNext" aria-label="Next song">
       <svg width="22" height="22" viewBox="0 0 24 24"
            fill="currentColor" aria-hidden="true">
@@ -4557,9 +4678,18 @@ margin-bottom: 0;
       </svg>
     </button>
 
-    <div class="mini-progress">
-      <div id="miniProgressFill"></div>
-    </div>
+   <div class="mini-progress">
+  <div id="miniProgressFill"></div>
+
+  <input id="miniSeek"
+         type="range"
+         min="0"
+         max="1"
+         step="0.1"
+         value="0"
+         aria-label="Seek within song preview"
+         disabled>
+</div>
 
   </div>
 
@@ -4587,7 +4717,7 @@ margin-bottom: 0;
       <circle cx="16" cy="16" r="1.5"
               fill="currentColor" stroke="none"/>
     </svg>
-    <span>DIG</span>
+   <span>Dig Mode</span>
   </button>
  <button id="navDig" class="bottom-nav-camera"
         type="button" aria-label="Scan a record cover">
@@ -8131,7 +8261,13 @@ audio.addEventListener("ended", () => {
   updateMiniPlayer();
   render();
 });
-    
+  $("miniStop").addEventListener("click", () => {
+  if (!playing) return;
+
+  stop();
+  updateMiniPlayer();
+  render();
+});  
 miniPlayPause.addEventListener("click", async () => {
   if (!playing) return;
 
@@ -8147,15 +8283,113 @@ miniPlayPause.addEventListener("click", async () => {
 
   updateMiniPlayer();
 });
-audio.addEventListener("timeupdate", () => {
-  if (audio.duration && Number.isFinite(audio.duration)) {
-    const progress = (audio.currentTime / audio.duration) * 100;
-    miniProgressFill.style.width = progress + "%";
+const miniSeek = $("miniSeek");
+
+function formatMiniSeekTime(seconds) {
+  const total = Math.max(
+    0, Math.floor(seconds || 0)
+  );
+
+  return Math.floor(total / 60) + ":" +
+    String(total % 60).padStart(2, "0");
+}
+
+function updateMiniSeek() {
+  const duration = audio.duration;
+
+  if (
+    !playing ||
+    !Number.isFinite(duration) ||
+    duration <= 0
+  ) {
+    miniSeek.disabled = true;
+    miniSeek.max = "1";
+    miniSeek.value = "0";
+    miniProgressFill.style.width = "0%";
+    miniSeek.setAttribute("aria-valuetext", "0:00");
+    return;
   }
+
+  const currentTime = Math.max(
+    0,
+    Math.min(audio.currentTime || 0, duration)
+  );
+
+  miniSeek.max = String(duration);
+  miniSeek.value = String(currentTime);
+
+  miniSeek.disabled = audio.seekable.length === 0;
+
+  miniProgressFill.style.width =
+    (currentTime / duration * 100) + "%";
+
+  miniSeek.setAttribute(
+    "aria-valuetext",
+    formatMiniSeekTime(currentTime) + " of " +
+    formatMiniSeekTime(duration)
+  );
+}
+
+miniSeek.addEventListener("input", () => {
+  if (
+    !playing ||
+    miniSeek.disabled ||
+    audio.seekable.length === 0
+  ) {
+    return;
+  }
+
+  const requestedTime = Number(miniSeek.value);
+
+  if (!Number.isFinite(requestedTime)) return;
+
+  let targetTime = null;
+  let closestDistance = Infinity;
+
+  for (let i = 0; i < audio.seekable.length; i++) {
+    const start = audio.seekable.start(i);
+    const end = audio.seekable.end(i);
+
+    const candidate = Math.max(
+      start,
+      Math.min(requestedTime, end)
+    );
+
+    const distance = Math.abs(
+      requestedTime - candidate
+    );
+
+    if (distance < closestDistance) {
+      targetTime = candidate;
+      closestDistance = distance;
+    }
+  }
+
+  if (targetTime === null) return;
+
+  try {
+    audio.currentTime = targetTime;
+  } catch (error) {
+    console.warn("Preview seeking unavailable:", error);
+  }
+
+  updateMiniSeek();
 });
 
+audio.addEventListener("timeupdate", updateMiniSeek);
+audio.addEventListener("loadedmetadata", updateMiniSeek);
+audio.addEventListener("durationchange", updateMiniSeek);
+audio.addEventListener("progress", updateMiniSeek);
+audio.addEventListener("canplay", updateMiniSeek);
+audio.addEventListener("seeked", updateMiniSeek);
 audio.addEventListener("emptied", () => {
   miniProgressFill.style.width = "0%";
+
+  miniSeek.disabled = true;
+  miniSeek.max = "1";
+  miniSeek.value = "0";
+  miniSeek.setAttribute("aria-valuetext", "0:00");
+
   updateCrateSleevePlayButton();
 });
   
@@ -10202,7 +10436,14 @@ if (window.visualViewport) {
     updateStationaryCrateLayout
   );
 }
-
+document.documentElement.classList.toggle(
+  "recs-standalone",
+  window.navigator.standalone === true ||
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.matchMedia(
+    "(display-mode: fullscreen) and (pointer: coarse)"
+  ).matches
+);
 updatePlayerDockSpacing();
 
 /* ===== END DYNAMIC PLAYER DOCK SPACING ===== */
