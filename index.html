@@ -2124,28 +2124,69 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   body {
   --player-dock-height: 0px;
 
+  --floating-nav-height: 60px;
+  --floating-camera-size: clamp(64px, 20vw, 76px);
+  --floating-nav-gap: 16px;
+  --floating-dock-gap: 8px;
+
+  --floating-camera-overhang: calc(
+    (var(--floating-camera-size) - var(--floating-nav-height)) / 2
+  );
+
+  --floating-nav-bottom: calc(
+    env(safe-area-inset-bottom, 0px)
+    + var(--floating-nav-gap)
+    + var(--floating-camera-overhang)
+  );
+
+  --floating-nav-top: calc(
+    var(--floating-nav-bottom)
+    + var(--floating-nav-height)
+    + var(--floating-camera-overhang)
+  );
+
   padding-bottom: calc(
-    88px + env(safe-area-inset-bottom, 0px)
+    var(--floating-nav-top)
+    + 16px
     + var(--player-dock-height)
+    + var(--floating-dock-gap)
   );
 }
 .bottom-nav {
   position: fixed;
   overflow: visible;
-  bottom: 0;
-  left: 0;
-  right: 0;
+
+  bottom: var(--floating-nav-bottom);
+  left: 12px;
+  right: 12px;
+  max-width: 560px;
+  margin-inline: auto;
+
   z-index: 1000;
+
   display: grid;
-grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    var(--floating-camera-size)
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+
   align-items: center;
-  height: 64px;
-padding-left: 24px;
-padding-right: 24px;
-padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: #080808;
-  border-top: 1px solid #333;
-  box-sizing: content-box;
+
+  height: var(--floating-nav-height);
+  padding: 0 6px;
+  box-sizing: border-box;
+
+  background: rgba(20, 19, 17, 0.78);
+
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+
+  border: 1px solid rgba(245, 232, 208, 0.20);
+  border-radius: 6px;
+
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.20);
 }
 
 .bottom-nav[hidden] {
@@ -2189,25 +2230,37 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 .bottom-nav-camera {
   display: flex;
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   justify-content: center;
   justify-self: center;
-  align-self: start;
-  width: 50px;
-  height: 50px;
-  margin-top: -14px;
+  align-self: center;
+
+  width: var(--floating-camera-size);
+  height: var(--floating-camera-size);
+
+  position: relative;
+  z-index: 2;
+
+  margin: 0;
   padding: 0;
   border: none;
   border-radius: 50%;
+
   background: #d9b45f;
   color: #080808;
-  box-shadow: 0 0 0 5px #080808;
+
+  box-shadow:
+    0 0 0 4px #080808,
+    0 4px 12px rgba(0, 0, 0, 0.22);
+
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .bottom-nav-camera svg {
-  width: 25px;
-  height: 25px;
+ width: 32px;
+height: 32px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -2227,7 +2280,12 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
   position: fixed;
   left: 0;
   right: 0;
- bottom: calc(65px + env(safe-area-inset-bottom, 0px));
+
+  bottom: calc(
+    var(--floating-nav-top)
+    + var(--floating-dock-gap)
+  );
+
   z-index: 999;
   display: flex;
   flex-direction: column;
@@ -2250,11 +2308,6 @@ padding-bottom: env(safe-area-inset-bottom, 0px);
 
 .bottom-player-dock .mini-player[hidden] {
   display: none !important;
-}
-
-  body:has(#miniPlayer:not([hidden])) .bottom-nav-camera {
-  margin-top: 7px;
-  box-shadow: none;
 }
 /* ===== END BOTTOM MUSIC PLAYER DOCK ===== */
 /* ===== SIMPLIFIED HEADER ===== */
@@ -7230,12 +7283,21 @@ function updateStationaryCrateLayout() {
     : window.innerHeight;
 
   const navRect = nav.getBoundingClientRect();
-  const dockRect = dock.getBoundingClientRect();
+const dockRect = dock.getBoundingClientRect();
 
-  let availableBottom = Math.min(
-    viewportBottom,
-    navRect.top
-  );
+const camera = nav.querySelector(".bottom-nav-camera");
+
+const navigationTop = camera
+  ? Math.min(
+      navRect.top,
+      camera.getBoundingClientRect().top - 4
+    )
+  : navRect.top;
+
+let availableBottom = Math.min(
+  viewportBottom,
+  navigationTop
+);
 
   if (dockRect.height > 0) {
     availableBottom = Math.min(
