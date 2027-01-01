@@ -2164,15 +2164,17 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
   z-index: 1000;
 
-  display: grid;
-  grid-template-columns:
-    minmax(0, 1fr)
-    minmax(0, 1fr)
-    var(--floating-camera-size)
-    minmax(0, 1fr)
-    minmax(0, 1fr);
+ display: grid;
+grid-template-columns:
+  minmax(0, 1fr)
+  minmax(0, 1fr)
+  var(--floating-camera-size)
+  minmax(0, 1fr)
+  minmax(0, 1fr);
 
-  align-items: center;
+grid-template-rows: minmax(0, 1fr);
+
+align-items: center;
 
   height: var(--floating-nav-height);
   padding: 0 6px;
@@ -2230,7 +2232,6 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
 .bottom-nav-camera {
   display: flex;
-  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   justify-content: center;
   justify-self: center;
@@ -4364,7 +4365,6 @@ margin-bottom: 0;
   </div>
 </section>
 </main>
-<footer>Discover. Preview. Save. Repeat.</footer>
   <!-- ===== BOTTOM MUSIC PLAYER ===== -->
 
 <div id="bottomPlayerDock" class="bottom-player-dock">
