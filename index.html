@@ -2237,6 +2237,17 @@ align-items: center;
   text-align: center;
   line-height: 14px;
 }
+  @media (min-width: 375px) {
+  #navDiscover > svg,
+  #navDiscover > span {
+    transform: translateX(5px);
+  }
+
+  #navManualDig > svg,
+  #navManualDig > span {
+    transform: translateX(-5px);
+  }
+}
 .bottom-nav-item.active {
   opacity: 1;
   color: #c8a45d;
