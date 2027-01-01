@@ -2465,7 +2465,7 @@ backdrop-filter: blur(12px);
 
   margin: 0;
   padding: 8px 10px 24px;
-  gap: 6px;
+  gap: 4px;
 
   background: transparent;
   border: none;
@@ -2657,6 +2657,7 @@ backdrop-filter: blur(12px);
 
 .physical-crate-scene {
   position: relative;
+  top: var(--crate-center-offset, 0px);
   isolation: isolate;
    width: min(100%, var(--crate-fit-width, 100%));
   max-width: 505px;
@@ -4666,9 +4667,9 @@ html.recs-standalone {
        viewBox="0 0 24 24"
        fill="currentColor"
        aria-hidden="true">
-    <rect x="6" y="6"
-          width="12" height="12"
-          rx="1.5"/>
+    <rect x="4" y="4"
+      width="16" height="16"
+      rx="1.5"/>
   </svg>
 </button>
     <button id="miniNext" aria-label="Next song">
@@ -7596,7 +7597,7 @@ function updateStationaryCrateLayout() {
   const dock = $("bottomPlayerDock");
 
   const isCrateVisible =
-        (tab === "saved" || discoveryView === "crate") &&
+    (tab === "saved" || discoveryView === "crate") &&
     !$("musicView").hidden &&
     !$("physicalCrateView").hidden &&
     !scene.hidden &&
@@ -7604,7 +7605,10 @@ function updateStationaryCrateLayout() {
 
   if (!isCrateVisible) {
     root.classList.remove("crate-stationary");
+
     scene.style.removeProperty("--crate-fit-width");
+    scene.style.removeProperty("--crate-center-offset");
+
     return;
   }
 
@@ -7618,21 +7622,23 @@ function updateStationaryCrateLayout() {
     : window.innerHeight;
 
   const navRect = nav.getBoundingClientRect();
-const dockRect = dock.getBoundingClientRect();
+  const dockRect = dock.getBoundingClientRect();
 
-const camera = nav.querySelector(".bottom-nav-camera");
+  const camera = nav.querySelector(
+    ".bottom-nav-camera"
+  );
 
-const navigationTop = camera
-  ? Math.min(
-      navRect.top,
-      camera.getBoundingClientRect().top - 4
-    )
-  : navRect.top;
+  const navigationTop = camera
+    ? Math.min(
+        navRect.top,
+        camera.getBoundingClientRect().top - 4
+      )
+    : navRect.top;
 
-let availableBottom = Math.min(
-  viewportBottom,
-  navigationTop
-);
+  let availableBottom = Math.min(
+    viewportBottom,
+    navigationTop
+  );
 
   if (dockRect.height > 0) {
     availableBottom = Math.min(
@@ -7641,22 +7647,31 @@ let availableBottom = Math.min(
     );
   }
 
+  const previousOffset = parseFloat(
+    scene.style.getPropertyValue(
+      "--crate-center-offset"
+    )
+  ) || 0;
+
   const sceneTop =
-    scene.getBoundingClientRect().top + window.scrollY;
+    scene.getBoundingClientRect().top
+    + window.scrollY
+    - previousOffset;
 
   const availableHeight =
     availableBottom - sceneTop - 18;
 
-    const fitWidth = Math.floor(
-    availableHeight
-  );
+  const fitWidth = Math.floor(availableHeight);
 
   const containerWidth =
     $("physicalCrateView").clientWidth;
 
   if (Math.min(fitWidth, containerWidth) < 230) {
     root.classList.remove("crate-stationary");
+
     scene.style.removeProperty("--crate-fit-width");
+    scene.style.removeProperty("--crate-center-offset");
+
     return;
   }
 
@@ -7674,8 +7689,24 @@ let availableBottom = Math.min(
   );
 
   root.classList.add("crate-stationary");
-}
 
+  const sceneHeight =
+    scene.getBoundingClientRect().height;
+
+  const remainingSpace = Math.max(
+    0,
+    availableHeight - sceneHeight
+  );
+
+  const centerOffset = Math.floor(
+    remainingSpace / 2
+  );
+
+  scene.style.setProperty(
+    "--crate-center-offset",
+    `${centerOffset}px`
+  );
+}
 /* ===== END STATIONARY PHYSICAL CRATE LAYOUT ===== */
  function updatePhysicalCrateScene() {
   const scene = $("physicalCrateScene");
