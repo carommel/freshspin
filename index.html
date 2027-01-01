@@ -2559,6 +2559,8 @@ html.crate-stationary body {
 
 .physical-crate-scene[data-crate-mode="home"] {
   --crate-record-perspective: matrix(1, 0, 0, 1, 0, 0);
+
+  margin-top: 20px;
 }
 
 .physical-crate-scene[data-crate-mode="home"]
@@ -2579,7 +2581,10 @@ html.crate-stationary body {
 
   transform: var(--crate-record-perspective);
 }
-
+.physical-crate-scene[data-crate-mode="home"]
+.crate-foreground {
+  clip-path: inset(69% 0 0 0);
+}
 /* ===== END MY CRATE PERSPECTIVE ===== */
 .crate-record:not(.is-front) {
   display: none;
@@ -3788,10 +3793,11 @@ margin-bottom: 0;
          id="physicalCrateRecords"></div>
 
     <img class="crate-foreground"
-         src="./assets/crate/crate-scene-square-v1.webp"
-         alt=""
-         aria-hidden="true"
-         draggable="false">
+     id="crateForegroundImage"
+     src="./assets/crate/crate-scene-square-v1.webp"
+     alt=""
+     aria-hidden="true"
+     draggable="false">
      <!-- Physical Record Crate — pulled-out sleeve -->
 
     <div id="crateSleeveOverlay"
@@ -7265,9 +7271,10 @@ function updateStationaryCrateLayout() {
 }
 
 /* ===== END STATIONARY PHYSICAL CRATE LAYOUT ===== */
-  function updatePhysicalCrateScene() {
+ function updatePhysicalCrateScene() {
   const scene = $("physicalCrateScene");
   const image = $("crateSceneImage");
+  const foreground = $("crateForegroundImage");
 
   const isMyCrate = tab === "saved";
 
@@ -7280,6 +7287,10 @@ function updateStationaryCrateLayout() {
 
   if (image.getAttribute("src") !== sceneURL) {
     image.setAttribute("src", sceneURL);
+  }
+
+  if (foreground.getAttribute("src") !== sceneURL) {
+    foreground.setAttribute("src", sceneURL);
   }
 }
   function updateDiscoveryView() {
