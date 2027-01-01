@@ -2555,6 +2555,32 @@ html.crate-stationary body {
 
   pointer-events: none;
 }
+  /* ===== MY CRATE — STRAIGHT-ON PERSPECTIVE ===== */
+
+.physical-crate-scene[data-crate-mode="home"] {
+  --crate-record-perspective: matrix(1, 0, 0, 1, 0, 0);
+}
+
+.physical-crate-scene[data-crate-mode="home"]
+.crate-record-stack {
+  clip-path: polygon(
+    23.1% 35.5%,
+    76.7% 35.5%,
+    76.7% 69%,
+    23.1% 69%
+  );
+}
+
+.physical-crate-scene[data-crate-mode="home"]
+.crate-record {
+  left: 23%;
+  top: 35.4%;
+  width: 53.8%;
+
+  transform: var(--crate-record-perspective);
+}
+
+/* ===== END MY CRATE PERSPECTIVE ===== */
 .crate-record:not(.is-front) {
   display: none;
 }
@@ -2723,14 +2749,16 @@ html.crate-stationary body {
   from {
     transform:
       translateY(12%)
-      matrix(1, -0.089, 0.12, 0.96, 0, 0);
+      var(--crate-record-perspective,
+        matrix(1, -0.089, 0.12, 0.96, 0, 0));
     opacity: 0.75;
   }
 
   to {
     transform:
       translateY(0)
-      matrix(1, -0.089, 0.12, 0.96, 0, 0);
+      var(--crate-record-perspective,
+        matrix(1, -0.089, 0.12, 0.96, 0, 0));
     opacity: 1;
   }
 }
@@ -2739,14 +2767,16 @@ html.crate-stationary body {
   from {
     transform:
       translateY(0)
-      matrix(1, -0.089, 0.12, 0.96, 0, 0);
+      var(--crate-record-perspective,
+        matrix(1, -0.089, 0.12, 0.96, 0, 0));
     opacity: 1;
   }
 
   to {
     transform:
       translateY(-12%)
-      matrix(1, -0.089, 0.12, 0.96, 0, 0);
+      var(--crate-record-perspective,
+        matrix(1, -0.089, 0.12, 0.96, 0, 0));
     opacity: 0;
   }
 }
@@ -2755,14 +2785,16 @@ html.crate-stationary body {
   from {
     transform:
       translateY(-12%)
-      matrix(1, -0.089, 0.12, 0.96, 0, 0);
+      var(--crate-record-perspective,
+        matrix(1, -0.089, 0.12, 0.96, 0, 0));
     opacity: 0.75;
   }
 
   to {
     transform:
       translateY(0)
-      matrix(1, -0.089, 0.12, 0.96, 0, 0);
+      var(--crate-record-perspective,
+        matrix(1, -0.089, 0.12, 0.96, 0, 0));
     opacity: 1;
   }
 }
@@ -2771,10 +2803,19 @@ html.crate-stationary body {
   from {
     transform:
       translateY(0)
-      matrix(1, -0.089, 0.12, 0.96, 0, 0);
+      var(--crate-record-perspective,
+        matrix(1, -0.089, 0.12, 0.96, 0, 0));
     opacity: 1;
   }
 
+  to {
+    transform:
+      translateY(12%)
+      var(--crate-record-perspective,
+        matrix(1, -0.089, 0.12, 0.96, 0, 0));
+    opacity: 0;
+  }
+}
   to {
     transform:
       translateY(12%)
@@ -3729,11 +3770,12 @@ margin-bottom: 0;
      role="status"
      aria-live="polite"
      aria-atomic="true"></div>
-    <img class="crate-scene-image"
-         src="./assets/crate/crate-scene-square-v1.webp"
-         alt=""
-         aria-hidden="true"
-         draggable="false">
+   <img class="crate-scene-image"
+     id="crateSceneImage"
+     src="./assets/crate/crate-scene-square-v1.webp"
+     alt=""
+     aria-hidden="true"
+     draggable="false">
 <!-- Record revealed behind the pulled-out sleeve -->
 
 <div class="crate-record-stack crate-revealed-record-stack"
@@ -5612,22 +5654,26 @@ function playCrateSleeveMotion(opening, onComplete) {
     }
   ];
 
-  const clipFrames = [
-    {
-      clipPath: geometry.initialClip,
-      offset: 0
-    },
-    {
-      clipPath:
-        "polygon(0% 0%, 100% 0%, 100% 62.7%, 0% 84.8%)",
-      offset: 0.5
-    },
-    {
-      clipPath:
-        "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-      offset: 1
-    }
-  ];
+ const isHomeCrate =
+  $("physicalCrateScene").dataset.crateMode === "home";
+
+const clipFrames = [
+  {
+    clipPath: geometry.initialClip,
+    offset: 0
+  },
+  {
+    clipPath: isHomeCrate
+      ? "polygon(0% 0%, 100% 0%, 100% 69%, 0% 69%)"
+      : "polygon(0% 0%, 100% 0%, 100% 62.7%, 0% 84.8%)",
+    offset: 0.5
+  },
+  {
+    clipPath:
+      "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+    offset: 1
+  }
+];
 
   const backdropFrames = [
     { opacity: 0, offset: 0 },
@@ -7219,6 +7265,23 @@ function updateStationaryCrateLayout() {
 }
 
 /* ===== END STATIONARY PHYSICAL CRATE LAYOUT ===== */
+  function updatePhysicalCrateScene() {
+  const scene = $("physicalCrateScene");
+  const image = $("crateSceneImage");
+
+  const isMyCrate = tab === "saved";
+
+  const sceneURL = isMyCrate
+    ? "./assets/crate/my-crate-scene-square-v1.webp"
+    : "./assets/crate/crate-scene-square-v1.webp";
+
+  scene.dataset.crateMode =
+    isMyCrate ? "home" : "discover";
+
+  if (image.getAttribute("src") !== sceneURL) {
+    image.setAttribute("src", sceneURL);
+  }
+}
   function updateDiscoveryView() {
   const isSavedView = tab === "saved";
   const isPhysicalCrate =
@@ -7248,9 +7311,10 @@ function updateStationaryCrateLayout() {
     "aria-pressed", String(isPhysicalCrate)
   );
 
-     if (isPhysicalCrate) {
+       if (isPhysicalCrate) {
     $("status").hidden = true;
     $("more").style.display = "none";
+    updatePhysicalCrateScene();
     renderPhysicalCrate();
   }
 
