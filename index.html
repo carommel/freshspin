@@ -2128,7 +2128,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   /* ===== FIXED BOTTOM NAVIGATION ===== */
   body {
   --player-dock-height: 0px;
-
+--nav-expansion-height: 0px;
  --floating-nav-height: 56px;
 --floating-camera-size: clamp(60px, 19vw, 70px);
   --floating-nav-gap: 16px;
@@ -2151,11 +2151,12 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
   );
 
   padding-bottom: calc(
-    var(--floating-nav-top)
-    + 16px
-    + var(--player-dock-height)
-    + var(--floating-dock-gap)
-  );
+  var(--floating-nav-top)
+  + 16px
+  + var(--player-dock-height)
+  + var(--nav-expansion-height)
+  + var(--floating-dock-gap)
+);
 }
 .bottom-nav {
   position: relative;
@@ -2168,19 +2169,17 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
   display: grid;
 
- grid-template-columns:
-  minmax(0, 1fr)
-  minmax(0, 1fr)
-  var(--floating-camera-size)
-  minmax(0, 1fr)
-  minmax(0, 1fr);
+grid-template-columns: repeat(5, minmax(0, 1fr));
 
   grid-template-rows: minmax(0, 1fr);
 
   align-items: center;
 
-  height: var(--floating-nav-height);
-  padding: 0 clamp(6px, 3.5vw, 16px);
+ height: var(--floating-nav-height);
+
+transition:
+  height 550ms cubic-bezier(0.3, 0.65, 0.25, 1);
+  padding: 0;
 
   box-sizing: border-box;
   flex-shrink: 0;
@@ -2191,7 +2190,21 @@ footer{text-align:center;color:#888;font-size:12px;padding:30px}
 
   box-shadow: none;
 }
+/* ===== EXPANDED NAVIGATION DURING PLAYBACK ===== */
 
+.floating-bottom-shell:has(
+  > .bottom-player-dock.is-open
+) > .bottom-nav {
+  height: calc(var(--floating-camera-size) + 12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav {
+    transition: none;
+  }
+}
+
+/* ===== END EXPANDED NAVIGATION ===== */
 .bottom-nav[hidden] {
   display: none !important;
 }
@@ -2274,8 +2287,8 @@ height: 22px;
   color: #080808;
 
   box-shadow:
-    0 0 0 4px #080808,
-    0 4px 12px rgba(0, 0, 0, 0.22);
+  0 0 0 2px rgba(8, 8, 8, 0.5),
+  0 4px 12px rgba(0, 0, 0, 0.15);
 
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -2302,9 +2315,7 @@ height: 30px;
 /* ===== CONNECTED FLOATING NAVIGATION ===== */
 
 .floating-bottom-shell {
-  --floating-player-clearance: calc(
-    var(--floating-camera-overhang) + 8px
-  );
+  --floating-player-clearance: 4px;
 
   position: fixed;
   bottom: var(--floating-nav-bottom);
@@ -2320,10 +2331,10 @@ height: 30px;
   display: flex;
   flex-direction: column;
 
-  background: rgba(20, 19, 17, 0.88);
+ background: rgba(20, 19, 17, 0.60);
 
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+-webkit-backdrop-filter: blur(12px);
+backdrop-filter: blur(12px);
 
   border-radius: 6px;
 
@@ -3779,6 +3790,15 @@ margin-bottom: 0;
 }
 
 /* ===== END CONNECTED MINI PLAYER CONTROLS ===== */
+/* ===== HOME SCREEN NAVIGATION POSITION ===== */
+
+@media (display-mode: standalone) {
+  body {
+    --floating-nav-gap: 32px;
+  }
+}
+
+/* ===== END HOME SCREEN NAVIGATION POSITION ===== */
 </style>
 </head>
 <body>
@@ -10122,13 +10142,32 @@ $("bottomNav").hidden = false;
 
 function updatePlayerDockSpacing() {
   const dock = $("bottomPlayerDock");
+  const nav = $("bottomNav");
+
   const dockHeight = Math.ceil(
     dock.getBoundingClientRect().height
+  );
+
+  const baseNavHeight = parseFloat(
+    getComputedStyle(nav).getPropertyValue(
+      "--floating-nav-height"
+    )
+  ) || 56;
+
+  const navExpansion = Math.max(
+    0,
+    Math.ceil(nav.getBoundingClientRect().height)
+      - baseNavHeight
   );
 
   document.body.style.setProperty(
     "--player-dock-height",
     `${dockHeight}px`
+  );
+
+  document.body.style.setProperty(
+    "--nav-expansion-height",
+    `${navExpansion}px`
   );
 
   updateStationaryCrateLayout();
