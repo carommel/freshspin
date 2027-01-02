@@ -7328,7 +7328,58 @@ function closePhysicalCrateSleeve(restoreFocus = true) {
     finishClose();
   }
 }
+/* Synchronize physical crate with mini-player playback */
 
+function syncPhysicalCrateToPlayingTrack(track) {
+  if (
+    !track ||
+    (tab !== "saved" && discoveryView !== "crate") ||
+    $("musicView").hidden ||
+    $("physicalCrateView").hidden ||
+    $("physicalCrateScene").hidden
+  ) {
+    return;
+  }
+
+  const id = trackId(track);
+  const metadata = getPhysicalCrateAlbumMetadata(track);
+
+  let albumIndex = physicalCrateAlbums.findIndex(
+    album => album.featuredTracks.some(
+      t => trackId(t) === id
+    )
+  );
+
+  if (albumIndex === -1) {
+    albumIndex = physicalCrateAlbums.findIndex(
+      album => album.key === metadata.key
+    );
+  }
+
+  if (albumIndex === -1) return;
+
+  const album = physicalCrateAlbums[albumIndex];
+
+  const sleeveAlreadyOpen =
+    !$("crateSleeveOverlay").hidden &&
+    crateSleeveTracklistSession?.album.key === album.key;
+
+  if (!sleeveAlreadyOpen) {
+    closePhysicalCrateSleeve(false);
+
+    physicalCrateIndex = albumIndex;
+    physicalCrateActiveKey = album.key;
+
+    renderPhysicalCrate();
+    openPhysicalCrateSleeve();
+  }
+
+  $("crateSleevePlay").dataset.trackId = id;
+
+  updateCrateSleevePlayButton();
+}
+
+/* End physical crate playback synchronization */
 /* Tap or click the front record */
 
 $("physicalCrateRecords").addEventListener(
@@ -8036,7 +8087,7 @@ ${!likesReady ? 'disabled' : ''}
   updateDiscoveryView();
   updateCrateSleeveCollectionButtons();
 }
-  $("feedViewButton").addEventListener("click", () => {
+ $("feedViewButton").addEventListener("click", () => {
   if (discoveryView === "feed") return;
 
   discoveryView = "feed";
@@ -8046,6 +8097,14 @@ ${!likesReady ? 'disabled' : ''}
   );
 
   render();
+
+  if (playing) {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        scrollToPlayingCard();
+      });
+    });
+  }
 });
 
 $("physicalCrateButton").addEventListener("click", () => {
@@ -8058,6 +8117,12 @@ $("physicalCrateButton").addEventListener("click", () => {
   );
 
   render();
+
+  if (playing) {
+    syncPhysicalCrateToPlayingTrack(
+      getTrack(playing)
+    );
+  }
 });
 // Allow keyboard users to play or pause previews
 $("feed").addEventListener("keydown", e => {
@@ -8457,8 +8522,10 @@ audio.addEventListener("emptied", () => {
    audio.pause();
   audio.src = safeURL(nextTrack.previewUrl);
   playing = trackId(nextTrack);
-   updateMiniPlayer();
-  render();
+updateMiniPlayer();
+render();
+
+syncPhysicalCrateToPlayingTrack(nextTrack);
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -8487,9 +8554,12 @@ audio.addEventListener("emptied", () => {
    audio.pause();
   audio.src = safeURL(previousTrack.previewUrl);
     playing = trackId(previousTrack);
-  updateMiniPlayer();
-  render();
-  scrollToPlayingCard();
+updateMiniPlayer();
+render();
+
+syncPhysicalCrateToPlayingTrack(previousTrack);
+
+scrollToPlayingCard();
 
   try {
     await audio.play();
@@ -8646,7 +8716,27 @@ updateBottomNavigation();
   /* ===== BOTTOM NAVIGATION ACTIONS ===== */
 
 $("navDiscover").addEventListener("click", () => {
+  const returningToDiscover =
+    tab === "saved" ||
+    $("musicView").hidden ||
+    !$("digView").hidden ||
+    !$("sessionsView").hidden;
+
   $("homeLogo").click();
+
+  if (!returningToDiscover || !playing) return;
+
+  if (discoveryView === "crate") {
+    syncPhysicalCrateToPlayingTrack(
+      getTrack(playing)
+    );
+  } else {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        scrollToPlayingCard();
+      });
+    });
+  }
 });
 $("navSessions").addEventListener("click", () => {
   if (!$("sessionsView").hidden) return;
@@ -8677,6 +8767,9 @@ $("navDig").addEventListener("click", () => {
 });
 
 $("navCrate").addEventListener("click", () => {
+  const enteringMyCrate =
+    tab !== "saved" || $("musicView").hidden;
+
   if (!$("digView").hidden || !$("sessionsView").hidden) {
     setDigMode(false);
   }
@@ -8703,6 +8796,12 @@ $("navCrate").addEventListener("click", () => {
     top: 0,
     behavior: "instant"
   });
+
+  if (enteringMyCrate && playing) {
+    syncPhysicalCrateToPlayingTrack(
+      getTrack(playing)
+    );
+  }
 });
 
 /* ===== END BOTTOM NAVIGATION ACTIONS ===== */
