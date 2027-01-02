@@ -8716,27 +8716,7 @@ updateBottomNavigation();
   /* ===== BOTTOM NAVIGATION ACTIONS ===== */
 
 $("navDiscover").addEventListener("click", () => {
-  const returningToDiscover =
-    tab === "saved" ||
-    $("musicView").hidden ||
-    !$("digView").hidden ||
-    !$("sessionsView").hidden;
-
   $("homeLogo").click();
-
-  if (!returningToDiscover || !playing) return;
-
-  if (discoveryView === "crate") {
-    syncPhysicalCrateToPlayingTrack(
-      getTrack(playing)
-    );
-  } else {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        scrollToPlayingCard();
-      });
-    });
-  }
 });
 $("navSessions").addEventListener("click", () => {
   if (!$("sessionsView").hidden) return;
@@ -8767,8 +8747,7 @@ $("navDig").addEventListener("click", () => {
 });
 
 $("navCrate").addEventListener("click", () => {
-  const enteringMyCrate =
-    tab !== "saved" || $("musicView").hidden;
+  
 
   if (!$("digView").hidden || !$("sessionsView").hidden) {
     setDigMode(false);
@@ -8797,11 +8776,7 @@ $("navCrate").addEventListener("click", () => {
     behavior: "instant"
   });
 
-  if (enteringMyCrate && playing) {
-    syncPhysicalCrateToPlayingTrack(
-      getTrack(playing)
-    );
-  }
+ 
 });
 
 /* ===== END BOTTOM NAVIGATION ACTIONS ===== */
