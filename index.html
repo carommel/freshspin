@@ -34,11 +34,12 @@ h1{margin:0;font-size:29px;letter-spacing:-1px}
   .gold{color:#c8a45d}
  .header-top{display:flex;align-items:center;justify-content:center;gap:12px;padding-bottom:8px;}
 
-.header-brand{
-  display:flex;
-  align-items:center;
-  gap:14px;
-  min-width:0;
+.header-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .header-brand .brand-logo{
@@ -65,15 +66,17 @@ h1{margin:0;font-size:29px;letter-spacing:-1px}
   display:block;
 }
 
-.header-brand .subtitle{
-  border-left:2px solid #c8a45d;
-  padding-left:10px;
-  margin:0;
-  color:#171717;
-  font-size:18px;
-  font-weight:500;
-  line-height:1.2;
-  letter-spacing:0.3px;
+.header-brand .subtitle {
+  border-left: none;
+  padding-left: 0;
+  margin: 0;
+
+  color: #171717;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.3px;
+  text-align: center;
 }
 
 .header-brand .subtitle .sampling-tagline{
@@ -3943,10 +3946,9 @@ html.recs-standalone {
     <span>EFFECT<span class="gold">.</span></span>
   </button>
 </h1>
-   <div class="subtitle">
+  <div class="subtitle">
   <span class="sampling-tagline">DISCOVER &amp; SAMPLE.</span>
-  <span>FRESH FINDS.</span>
-  <span>CLASSIC REWINDS. <span class="daily-accent">DAILY.</span></span>
+  <span>FRESH FINDS. CLASSIC REWINDS.</span>
 </div>
   </div>
  <div class="header-icons">
